@@ -1,0 +1,8 @@
+[user]
+        name = Boris-Wilfried Nyasse
+        email = bwnyasse_oloodi@users.noreply.bitbucket.org
+        signingkey = A35161967F93B070
+[core]
+        sshCommand = ssh -i ~/.ssh/id_ed25519_bitbucket_oloodi
+[commit]
+        gpgsign = true
