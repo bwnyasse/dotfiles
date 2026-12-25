@@ -85,10 +85,16 @@ review() {
   fi
 
   if [[ -n "$ref" ]]; then
-    echo "=== Diff vs ${ref} ==="
-    git --no-pager diff --stat "${ref}...HEAD"
-    echo
-    env "${delta_env[@]}" git diff "${ref}...HEAD"
+    {
+      echo "=== Diff vs ${ref} ==="
+      git --no-pager diff --stat "${ref}...HEAD"
+      echo
+      git --no-pager diff --color=always "${ref}...HEAD"
+    } | if command -v delta >/dev/null 2>&1; then
+          env "${delta_env[@]}" delta --paging=always
+        else
+          less -R --mouse --wheel-lines=3
+        fi
     return $?
   fi
 
@@ -116,7 +122,7 @@ review() {
   } | if command -v delta >/dev/null 2>&1; then
         env "${delta_env[@]}" delta --paging=always
       else
-        less -FRX
+        less -R --mouse --wheel-lines=3
       fi
 }
 

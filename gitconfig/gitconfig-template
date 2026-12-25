@@ -9,6 +9,7 @@
 	dark = true
 	line-numbers = true
 	syntax-theme = Dracula
+	pager = less -R --mouse --wheel-lines=3
 
 [fetch]
 	prune = true
