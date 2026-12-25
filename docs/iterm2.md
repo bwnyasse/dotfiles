@@ -20,7 +20,10 @@ Open `iTerm2 → Settings → Profiles`, select **`CLI Agents`**, and click **Ot
 
 ## Shell Integration & Tab Colors
 
-When running inside iTerm2 (`$TERM_PROGRAM == "iTerm.app"`), `zsh/.myzshrc` automatically loads the bundled `iterm2_shell_integration.zsh` (unlocking `Cmd + Shift + ↑/↓` prompt jumps) and tints tabs via `cl` (warm amber), `ag` (indigo), or `tabcolor <color|reset>`.
+When running inside iTerm2 (`$TERM_PROGRAM == "iTerm.app"`), `zsh/.myzshrc` automatically loads the bundled `iterm2_shell_integration.zsh` (unlocking `Cmd + Shift + ↑/↓` prompt jumps).
+
+- **Clean tab titles**: `cl` and `ag` set the tab title to the uppercase folder name (`NOTAIRO`, `EXPLOREMAVILLE`, `TUTORIAL-ENGINE`) without repeating the agent name, because iTerm2 appends `(claude)` / `(agy)` automatically. `cl` also sets `CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1` so Claude Code never overwrites your project title.
+- **Per-project tab colors**: `cl` and `ag` assign a deterministic dark color per project (13-color palette), so `NOTAIRO (claude)` and `NOTAIRO (agy)` — or monorepo subfolders under `krow/` — share the exact same color. Override any project color in `~/.myzshrc.local` with `TAB_PROJECT_COLORS[notairo]="#1f4e79"`, or tint manually with `tabcolor <project|amber|indigo|green|purple|red|reset|#RRGGBB>`.
 
 ## Save & Restore Active CLI Sessions
 
