@@ -1,0 +1,83 @@
+# Ghostty configuration (macOS)
+# Versioned in ~/gr/github/bwnyasse/dotfiles/ghostty/config
+# Symlinked to ~/.config/ghostty/config
+# Reload live with: Cmd + Shift + ,
+
+# ------------------------------------------------------------------------------
+# Typography
+# ------------------------------------------------------------------------------
+# JetBrains Mono is already installed on macOS and provides crisp bold/italic
+# rendering for Claude Code / agy markdown & code output.
+font-family = JetBrains Mono
+font-size = 14
+
+# Fallback to match your iTerm2 baseline if preferred:
+# font-family = Monaco
+# font-size = 15
+
+# ------------------------------------------------------------------------------
+# Theme & Appearance
+# ------------------------------------------------------------------------------
+# Built-in Ghostty themes (run `ghostty +list-themes` to preview):
+# Alternatives: Catppuccin Mocha, GitHub Dark Default, iTerm2 Dark Background
+theme = TokyoNight
+
+# Native macOS integrated tab bar — ideal for managing many parallel CLI tabs
+macos-titlebar-style = tabs
+
+window-padding-x = 8
+window-padding-y = 6
+window-padding-balance = true
+unfocused-split-opacity = 0.85
+
+# ------------------------------------------------------------------------------
+# Session & Tab Persistence (Native Tabs Workflow)
+# ------------------------------------------------------------------------------
+# Restore windows, tabs, splits, and working directories across restarts
+window-save-state = always
+shell-integration = detect
+
+# Protect running `claude` / `agy` sessions from accidental Cmd+W
+confirm-close-surface = true
+quit-after-last-window-closed = false
+
+# Generous scrollback (50 MB) for long agent transcripts
+scrollback-limit-bytes = 50000000
+
+# ------------------------------------------------------------------------------
+# Notifications for Long-Running CLI Tasks (claude / agy / builds)
+# ------------------------------------------------------------------------------
+# Allow OSC 9/99/777 notifications sent directly by CLI tools
+desktop-notifications = true
+
+# Notify automatically when a command running >10s finishes in a background tab
+notify-on-command-finish = unfocused
+notify-on-command-finish-action = bell,notify
+notify-on-command-finish-after = 10s
+
+# Visual attention (tab bell badge + dock bounce) without disruptive alert sounds
+bell-features = no-system,no-audio,attention,title,no-border
+
+# ------------------------------------------------------------------------------
+# Ergonomics & Clipboard
+# ------------------------------------------------------------------------------
+mouse-hide-while-typing = true
+link-url = true
+copy-on-select = clipboard
+
+# Keep standard macOS Option key behavior (matching iTerm2) for special characters
+
+# ------------------------------------------------------------------------------
+# Keybindings (in addition to macOS defaults: Cmd+T, Cmd+1..9, Cmd+Shift+[/])
+# ------------------------------------------------------------------------------
+# Rename current tab on the fly (e.g. `claude:ondaclip`, `agy:krow`)
+keybind = super+shift+r=prompt_tab_title
+
+# Native grid overview of all open tabs
+keybind = super+shift+o=toggle_tab_overview
+
+# Command palette for quick actions
+keybind = super+shift+p=toggle_command_palette
+
+# Insert newline in multi-line CLI prompts (Claude Code / agy) without submitting
+keybind = shift+enter=text:\n
