@@ -1,6 +1,11 @@
-# Zsh (`zsh/.myzshrc`)
+# Zsh (`zsh/`)
 
-Sourced from `~/.zshrc` after Oh My Zsh (`garyblessington` theme + `git` plugin).
+Sourced from `~/.zshrc` via `zsh/.myzshrc` after Oh My Zsh (`garyblessington` theme + `git` plugin), split into small focused modules:
+
+- `zsh/.myzshrc` — `PATH`, toolchains, `nvm` lazy-loading, history/FZF, module loader
+- `zsh/aliases.zsh` — general, Docker, Git, and iTerm2 snapshot aliases
+- `zsh/functions.zsh` — `cdp`, `gcp-use`, `review`, `wtnew`
+- `zsh/iterm2.zsh` — iTerm2 Shell Integration, `user.short_path`, `tabtitle`, `tabcolor`, `cl`, `ag`
 
 ## Performance & Plugins
 
