@@ -18,6 +18,7 @@ brew bundle check --no-upgrade
 | Topic | File | Guide |
 |---|---|---|
 | Zsh & CLI helpers | `zsh/.myzshrc` | [docs/zsh.md](docs/zsh.md) |
+| iTerm2 (Dynamic Profile) | `iterm2/profiles.json` | [docs/iterm2.md](docs/iterm2.md) |
 | Ghostty (macOS tabs) | `ghostty/config` | [docs/ghostty.md](docs/ghostty.md) |
 | Git profiles & SSH | `gitconfig/`, `ssh/config` | [docs/git-and-ssh.md](docs/git-and-ssh.md) |
 | Homebrew packages | `Brewfile` | [docs/brew.md](docs/brew.md) |

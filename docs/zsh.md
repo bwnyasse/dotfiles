@@ -14,9 +14,10 @@ Sourced from `~/.zshrc` after Oh My Zsh (`garyblessington` theme + `git` plugin)
 
 | Command | Description |
 |---|---|
-| `cl [args]` | Launch `claude` and title the tab `claude:<repo>` |
-| `ag [args]` | Launch `agy` and title the tab `agy:<repo>` |
+| `cl [args]` | Launch `claude`, title tab `<PROJECT> · claude`, tint amber in iTerm2 |
+| `ag [args]` | Launch `agy`, title tab `<PROJECT> · agy`, tint indigo in iTerm2 |
 | `tabtitle <name>` | Set the current terminal tab title manually |
+| `tabcolor <color\|reset>` | Tint the current iTerm2 tab (`amber`, `indigo`, `green`, `purple`, `red`, `#RRGGBB`, `reset`) |
 | `cdp` | Fuzzy-jump (`fzf`) to any Git repo under `~/gr/` |
 | `gcp-use [profile\|default]` | Switch `CLOUDSDK_CONFIG` per tab (`~/.config/gcloud-*`) |
 | `wtnew <branch> [base]` | Create a sibling Git worktree (`../<repo>-<branch>`) and `cd` into it |
