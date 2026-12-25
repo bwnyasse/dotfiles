@@ -285,6 +285,11 @@ ag() {
   return $rc
 }
 
+# Save & restore active iTerm2 Claude Code / Antigravity CLI sessions
+alias iterm-save='$HOME/gr/github/bwnyasse/dotfiles/scripts/iterm2-sessions save'
+alias iterm-list='$HOME/gr/github/bwnyasse/dotfiles/scripts/iterm2-sessions list'
+alias iterm-restore='$HOME/gr/github/bwnyasse/dotfiles/scripts/iterm2-sessions restore'
+
 # Fuzzy-jump to any Git repository under ~/gr (requires fzf)
 cdp() {
   local root="$HOME/gr"

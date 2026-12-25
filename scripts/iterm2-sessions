@@ -1,0 +1,463 @@
+#!/usr/bin/env python3
+"""Save and restore active iTerm2 Claude Code & Antigravity CLI sessions.
+
+Usage:
+  iterm2-sessions save                      # Snapshot active claude/agy TTY sessions to JSON + Markdown
+  iterm2-sessions list                      # Display saved snapshot
+  iterm2-sessions restore --dry-run         # Preview tabs/commands that would be opened in iTerm2
+  iterm2-sessions restore                   # Open saved sessions in a new iTerm2 window
+  iterm2-sessions restore --current-window  # Add tabs to the frontmost iTerm2 window
+  iterm2-sessions restore --filter notairo  # Restore only matching sessions
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import glob
+import json
+import os
+import re
+import shlex
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+
+REPO_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_JSON = REPO_DIR / "iterm2-sessions.local.json"
+DEFAULT_MD = REPO_DIR / "iterm2-sessions.local.md"
+UUID_RE = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE
+)
+
+
+def shorten_home(path: str) -> str:
+    home = os.path.expanduser("~")
+    if path == home:
+        return "~"
+    if path.startswith(home + "/"):
+        return "~/" + path[len(home) + 1 :]
+    return path
+
+
+def load_claude_sessions() -> dict[int, dict]:
+    mapping: dict[int, dict] = {}
+    for p in glob.glob(os.path.expanduser("~/.claude/sessions/*.json")):
+        try:
+            with open(p, encoding="utf-8") as f:
+                data = json.load(f)
+            if "pid" in data:
+                mapping[int(data["pid"])] = data
+        except (OSError, ValueError, TypeError):
+            continue
+    return mapping
+
+
+def load_agy_summaries() -> dict[str, dict]:
+    """Read conversation titles/workspaces from agy SQLite DB in read-only mode."""
+    db_path = os.path.expanduser("~/.gemini/antigravity-cli/conversation_summaries.db")
+    if not os.path.isfile(db_path):
+        return {}
+    result: dict[str, dict] = {}
+    try:
+        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        try:
+            rows = conn.execute(
+                "SELECT conversation_id, title, workspace_uris, status, last_modified_time "
+                "FROM conversation_summaries ORDER BY last_modified_time DESC"
+            ).fetchall()
+            for cid, title, uris, status, mtime in rows:
+                result[cid] = {
+                    "title": title or "",
+                    "workspace_uris": uris or "",
+                    "status": status or "",
+                    "last_modified_time": mtime or "",
+                }
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        pass
+    return result
+
+
+def get_pid_cwd(pid: int) -> str:
+    try:
+        out = subprocess.check_output(
+            ["lsof", "-a", "-p", str(pid), "-d", "cwd", "-Fn"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        for line in out.splitlines():
+            if line.startswith("n"):
+                return line[1:]
+    except subprocess.SubprocessError:
+        pass
+    return ""
+
+
+def resolve_agy_conversation_id(
+    pid: int, args: list[str], cwd: str, summaries: dict[str, dict]
+) -> str:
+    # 1. Explicit flag in command line (--conversation, -r, --resume)
+    for i, tok in enumerate(args):
+        for prefix in ("--conversation=", "--resume="):
+            if tok.startswith(prefix):
+                val = tok[len(prefix) :]
+                if UUID_RE.fullmatch(val):
+                    return val
+        if tok in ("--conversation", "--resume", "-r") and i + 1 < len(args):
+            if UUID_RE.fullmatch(args[i + 1]):
+                return args[i + 1]
+
+    # 2. Open conversation SQLite file via lsof
+    try:
+        out = subprocess.check_output(
+            ["lsof", "-p", str(pid), "-Fn"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        for line in out.splitlines():
+            if not line.startswith("n"):
+                continue
+            path = line[1:]
+            m = re.search(
+                r"/conversations/([0-9a-f-]{36})\.db(?:-wal|-shm)?$",
+                path,
+                re.IGNORECASE,
+            )
+            if m:
+                return m.group(1)
+    except subprocess.SubprocessError:
+        pass
+
+    # 3. Fallback: match active/most recent conversation by workspace URI
+    if cwd:
+        file_uri = f"file://{cwd}"
+        for status_filter in ("active", None):
+            for cid, info in summaries.items():
+                if status_filter and info.get("status") != status_filter:
+                    continue
+                if file_uri in info.get("workspace_uris", "") or cwd in info.get(
+                    "workspace_uris", ""
+                ):
+                    return cid
+    return ""
+
+
+def strip_resume_flags(tool: str, args: list[str]) -> list[str]:
+    """Keep user flags (e.g. --dangerously-skip-permissions, --model ...) without duplicate resume flags."""
+    cleaned: list[str] = []
+    skip_next = False
+    value_flags = (
+        {"--resume", "-r", "--session-id"}
+        if tool == "claude"
+        else {"--conversation", "--resume", "-r"}
+    )
+    bool_flags = {"--continue", "-c"}
+
+    for tok in args[1:]:
+        if skip_next:
+            skip_next = False
+            continue
+        if tok in bool_flags:
+            continue
+        if tok in value_flags:
+            skip_next = True
+            continue
+        if any(tok.startswith(f + "=") for f in value_flags):
+            continue
+        cleaned.append(tok)
+    return cleaned
+
+
+def build_resume_command(tool: str, session_id: str, extra_flags: list[str]) -> str:
+    wrapper = "cl" if tool == "claude" else "ag"
+    parts = [wrapper]
+    if tool == "claude":
+        parts.extend(["--resume", session_id] if session_id else ["--continue"])
+    else:
+        parts.extend(["-r", session_id] if session_id else ["-c"])
+    parts.extend(extra_flags)
+    return " ".join(shlex.quote(p) for p in parts)
+
+
+def discover_sessions() -> list[dict]:
+    claude_sessions = load_claude_sessions()
+    agy_summaries = load_agy_summaries()
+
+    ps_out = subprocess.check_output(["ps", "-eo", "pid=,tty=,args="], text=True)
+    sessions: list[dict] = []
+
+    for line in ps_out.splitlines():
+        parts = line.strip().split(None, 2)
+        if len(parts) < 3:
+            continue
+        pid_s, tty, raw_args = parts
+        if tty == "??":
+            continue
+        try:
+            argv = shlex.split(raw_args)
+        except ValueError:
+            argv = raw_args.split()
+        if not argv:
+            continue
+        prog = os.path.basename(argv[0])
+        if prog not in ("claude", "agy"):
+            continue
+        # Ignore background hub/server subcommands
+        if prog == "agy" and any(
+            t in ("--hub", "server", "acp", "conversations") for t in argv[1:]
+        ):
+            continue
+
+        pid = int(pid_s)
+        cwd = get_pid_cwd(pid)
+        if not cwd:
+            continue
+
+        extra_flags = strip_resume_flags(prog, argv)
+        if prog == "claude":
+            meta = claude_sessions.get(pid, {})
+            sid = meta.get("sessionId", "")
+            title = meta.get("name", "")
+        else:
+            sid = resolve_agy_conversation_id(pid, argv, cwd, agy_summaries)
+            title = agy_summaries.get(sid, {}).get("title", "") if sid else ""
+
+        cmd = build_resume_command(prog, sid, extra_flags)
+        sessions.append(
+            {
+                "tty": tty,
+                "tool": prog,
+                "cwd": cwd,
+                "cwd_short": shorten_home(cwd),
+                "project": shorten_home(cwd).removeprefix("~/gr/github/"),
+                "session_id": sid,
+                "title": title,
+                "flags": extra_flags,
+                "command": cmd,
+            }
+        )
+
+    sessions.sort(key=lambda s: (s["project"].lower(), s["tool"], s["tty"]))
+    return sessions
+
+
+def write_markdown(sessions: list[dict], md_path: Path, timestamp: str) -> None:
+    claude_count = sum(1 for s in sessions if s["tool"] == "claude")
+    agy_count = sum(1 for s in sessions if s["tool"] == "agy")
+
+    lines = [
+        "# Sessions actives iTerm2 — Snapshot de reprise",
+        "",
+        f"> Généré automatiquement le `{timestamp}` via `iterm-save` (ignoré par Git).",
+        f"> Pour tout relancer automatiquement dans iTerm2 : `iterm-restore --dry-run` puis `iterm-restore`.",
+        "",
+        "---",
+        "",
+        f"## Vue d'ensemble ({len(sessions)} sessions : {claude_count} Claude Code + {agy_count} Antigravity CLI)",
+        "",
+        "| # | Outil | Projet / Dossier | Session / Conversation ID | Titre |",
+        "|---:|---|---|---|---|",
+    ]
+    for i, s in enumerate(sessions, 1):
+        sid_disp = f"`{s['session_id']}`" if s["session_id"] else "_(--continue)_"
+        title_disp = (s["title"] or "").replace("|", "\\|")
+        lines.append(
+            f"| {i} | `{s['tool']}` | `{s['project']}` | {sid_disp} | {title_disp} |"
+        )
+
+    lines.extend(["", "---", "", "## Commandes par onglet", ""])
+    for i, s in enumerate(sessions, 1):
+        label = "Claude Code" if s["tool"] == "claude" else "Antigravity CLI"
+        lines.append(f"### {i}. `{s['project']}` — {label}")
+        lines.append("```zsh")
+        lines.append(f"cd {shlex.quote(s['cwd'])} && {s['command']}")
+        lines.append("```")
+        lines.append("")
+
+    md_path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def cmd_save(args: argparse.Namespace) -> int:
+    sessions = discover_sessions()
+    if not sessions:
+        print("No active TTY-attached claude or agy sessions found.")
+        return 1
+
+    now = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    payload = {"saved_at": now, "count": len(sessions), "sessions": sessions}
+
+    json_path = Path(args.file)
+    md_path = Path(args.markdown)
+    json_path.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    write_markdown(sessions, md_path, now)
+
+    print(f"Saved {len(sessions)} active session(s):")
+    print(f"  JSON : {json_path}")
+    print(f"  MD   : {md_path}")
+    return 0
+
+
+def load_snapshot(json_path: Path) -> dict:
+    if not json_path.is_file():
+        print(f"error: snapshot not found: {json_path} (run `iterm-save` first)", file=sys.stderr)
+        sys.exit(1)
+    with open(json_path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def filter_sessions(sessions: list[dict], pattern: str | None) -> list[dict]:
+    if not pattern:
+        return sessions
+    needle = pattern.lower()
+    return [
+        s
+        for s in sessions
+        if needle in s.get("project", "").lower()
+        or needle in s.get("tool", "").lower()
+        or needle in s.get("title", "").lower()
+        or needle in s.get("session_id", "").lower()
+    ]
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    data = load_snapshot(Path(args.file))
+    sessions = filter_sessions(data.get("sessions", []), args.filter)
+    print(f"Snapshot from {data.get('saved_at', 'unknown')} ({len(sessions)} session(s)):")
+    for i, s in enumerate(sessions, 1):
+        sid = s["session_id"][:8] if s.get("session_id") else "continue"
+        title = f" — {s['title']}" if s.get("title") else ""
+        print(f"  {i:2d}. [{s['tool']:6s}] {s['project']} ({sid}){title}")
+    return 0
+
+
+def escape_applescript(text: str) -> str:
+    return text.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def cmd_restore(args: argparse.Namespace) -> int:
+    data = load_snapshot(Path(args.file))
+    sessions = filter_sessions(data.get("sessions", []), args.filter)
+    if not sessions:
+        print("No matching sessions to restore.")
+        return 1
+
+    profile = args.profile
+    commands: list[tuple[dict, str]] = []
+    for s in sessions:
+        cwd = s["cwd"]
+        if not os.path.isdir(cwd):
+            print(f"[WARN] Skipping missing directory: {cwd}", file=sys.stderr)
+            continue
+        full_cmd = f"cd {shlex.quote(cwd)} && {s['command']}"
+        commands.append((s, full_cmd))
+
+    if not commands:
+        print("No valid sessions to restore.")
+        return 1
+
+    if args.dry_run:
+        target = "current iTerm2 window" if args.current_window else "new iTerm2 window"
+        print(f"[DRY-RUN] Would open {len(commands)} tab(s) in {target} (profile: '{profile}'):\n")
+        for i, (s, full_cmd) in enumerate(commands, 1):
+            print(f"  {i:2d}. [{s['tool']:6s}] {s['project']}")
+            print(f"      {full_cmd}")
+        return 0
+
+    as_lines = ['tell application "iTerm"', "  activate"]
+    prof_esc = escape_applescript(profile)
+
+    if args.current_window:
+        as_lines.append("  if (count of windows) = 0 then")
+        as_lines.append(f'    set targetWin to (create window with profile "{prof_esc}")')
+        as_lines.append("    set firstInNewWindow to true")
+        as_lines.append("  else")
+        as_lines.append("    set targetWin to current window")
+        as_lines.append("    set firstInNewWindow to false")
+        as_lines.append("  end if")
+    else:
+        as_lines.append(f'  set targetWin to (create window with profile "{prof_esc}")')
+        as_lines.append("  set firstInNewWindow to true")
+
+    as_lines.append("  tell targetWin")
+    for idx, (_, full_cmd) in enumerate(commands):
+        cmd_esc = escape_applescript(full_cmd)
+        if idx == 0:
+            as_lines.append("    if firstInNewWindow then")
+            as_lines.append("      tell current session")
+            as_lines.append(f'        write text "{cmd_esc}"')
+            as_lines.append("      end tell")
+            as_lines.append("    else")
+            as_lines.append(f'      set newTab to (create tab with profile "{prof_esc}")')
+            as_lines.append("      tell current session of newTab")
+            as_lines.append(f'        write text "{cmd_esc}"')
+            as_lines.append("      end tell")
+            as_lines.append("    end if")
+        else:
+            as_lines.append("    delay 0.15")
+            as_lines.append(f'    set newTab to (create tab with profile "{prof_esc}")')
+            as_lines.append("    tell current session of newTab")
+            as_lines.append(f'      write text "{cmd_esc}"')
+            as_lines.append("    end tell")
+    as_lines.append("  end tell")
+    as_lines.append("end tell")
+
+    script = "\n".join(as_lines)
+    subprocess.run(["osascript", "-e", script], check=True)
+    print(f"Restored {len(commands)} session(s) in iTerm2 (profile: '{profile}').")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="iterm2-sessions",
+        description="Save and restore active iTerm2 Claude Code & Antigravity CLI sessions.",
+    )
+    parser.add_argument(
+        "--file",
+        default=str(DEFAULT_JSON),
+        help=f"Snapshot JSON path (default: {DEFAULT_JSON})",
+    )
+    sub = parser.add_subparsers(dest="action", required=True)
+
+    p_save = sub.add_parser("save", help="Snapshot active claude/agy sessions")
+    p_save.add_argument(
+        "--markdown",
+        default=str(DEFAULT_MD),
+        help=f"Markdown summary path (default: {DEFAULT_MD})",
+    )
+    p_save.set_defaults(func=cmd_save)
+
+    p_list = sub.add_parser("list", help="List sessions in the saved snapshot")
+    p_list.add_argument("--filter", help="Filter by project, tool, title, or session ID")
+    p_list.set_defaults(func=cmd_list)
+
+    p_restore = sub.add_parser("restore", help="Restore saved sessions into iTerm2 tabs")
+    p_restore.add_argument(
+        "--dry-run", "-n", action="store_true", help="Preview without opening iTerm2 tabs"
+    )
+    p_restore.add_argument(
+        "--current-window",
+        action="store_true",
+        help="Add tabs to the frontmost iTerm2 window instead of creating a new window",
+    )
+    p_restore.add_argument(
+        "--profile",
+        default="CLI Agents",
+        help="iTerm2 profile name to use (default: 'CLI Agents')",
+    )
+    p_restore.add_argument(
+        "--filter", help="Restore only sessions matching project, tool, title, or ID"
+    )
+    p_restore.set_defaults(func=cmd_restore)
+
+    args = parser.parse_args()
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
