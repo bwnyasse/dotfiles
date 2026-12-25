@@ -1,0 +1,23 @@
+# Zsh (`zsh/.myzshrc`)
+
+Sourced from `~/.zshrc` after Oh My Zsh (`garyblessington` theme + `git` plugin).
+
+## Performance & Plugins
+
+- **Fast tab startup (~100 ms)**: `nvm` is lazy-loaded on first `nvm` invocation, keeping Homebrew `node` immediately available and saving ~400 ms per tab.
+- **Plugins**: `fzf` is loaded via `~/.fzf.zsh` in `~/.zshrc`; `zsh-autosuggestions` is sourced directly in interactive shells when installed.
+- **Deduplicated PATH**: `typeset -U path PATH` prevents duplicate entries across subshells.
+- **Toolchains**: FVM (`~/fvm/default/bin`), OpenJDK 17 (`JAVA_HOME`), Python 3.13, DVM, Cargo.
+- **Local private overrides**: create `~/.myzshrc.local` for machine-specific secrets or environment variables (ignored by Git).
+
+## Multi-Tab CLI Helpers
+
+| Command | Description |
+|---|---|
+| `cl [args]` | Launch `claude` and title the tab `claude:<repo>` |
+| `ag [args]` | Launch `agy` and title the tab `agy:<repo>` |
+| `tabtitle <name>` | Set the current terminal tab title manually |
+| `cdp` | Fuzzy-jump (`fzf`) to any Git repo under `~/gr/` |
+| `gcp-use [profile\|default]` | Switch `CLOUDSDK_CONFIG` per tab (`~/.config/gcloud-*`) |
+| `wtnew <branch> [base]` | Create a sibling Git worktree (`../<repo>-<branch>`) and `cd` into it |
+| `zshreload` | Reload `~/.zshrc` in the current tab |
