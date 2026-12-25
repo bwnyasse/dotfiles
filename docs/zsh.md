@@ -26,6 +26,6 @@ Sourced from `~/.zshrc` via `zsh/.myzshrc` after Oh My Zsh (`garyblessington` th
 | `cdp` | Fuzzy-jump (`fzf`) to any Git repo under `~/gr/` |
 | `gcp-use [profile\|default]` | Switch `CLOUDSDK_CONFIG` per tab (`~/.config/gcloud-*`) |
 | `wtnew <branch> [base]` | Create a sibling Git worktree (`../<repo>-<branch>`) and `cd` into it |
-| `review [-s] [ref]` | Pretty `git-delta` review of AI changes (working tree + untracked files, or vs `<ref>`; `-s` = side-by-side) |
+| `review [-s] [ref]` | Pretty `git-delta` review of AI changes (working tree + untracked files, or vs `<ref>`; `-s` = side-by-side). Short aliases: `rv`, `rvs`, `rvl` (`review -s HEAD~1`) |
 | `iterm-save` / `iterm-restore` | Snapshot & auto-restore active `claude`/`agy` iTerm2 tabs (`--dry-run`, `--filter`) |
 | `zshreload` | Reload `~/.zshrc` in the current tab |

@@ -20,6 +20,9 @@ alias gitchmodexec='git update-index --chmod=+x'
 alias gsetorigin='git remote set-url origin '
 alias gcleancache='git rm --cached -r . && git reset --hard'
 alias gitcredentialhelper='git config --global credential.helper "cache --timeout=3600"'
+alias rv='review'
+alias rvs='review -s'
+alias rvl='review -s HEAD~1'
 
 # iTerm2 CLI session snapshot & restore
 alias iterm-save='$HOME/gr/github/bwnyasse/dotfiles/scripts/iterm2-sessions save'
