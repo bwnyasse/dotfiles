@@ -1,0 +1,12 @@
+# SSH client configuration (symlinked to ~/.ssh/config)
+# Private keys (~/.ssh/id_*) are NEVER stored in this repository.
+
+Host *.github.com
+  AddKeysToAgent yes
+  IgnoreUnknown UseKeychain
+  IdentityFile ~/.ssh/id_ed25519_github
+
+Host *.google.com
+  AddKeysToAgent yes
+  IgnoreUnknown UseKeychain
+  IdentityFile ~/.ssh/id_ed25519_googlecloud

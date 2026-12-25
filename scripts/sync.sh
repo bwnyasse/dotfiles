@@ -129,6 +129,23 @@ echo
 # 1. Symlinks
 ensure_symlink "$REPO_DIR/ghostty/config" "$HOME/.config/ghostty/config"
 ensure_symlink "$REPO_DIR/gitconfig/ignore" "$HOME/.config/git/ignore"
+ensure_symlink "$REPO_DIR/ssh/config" "$HOME/.ssh/config"
+
+# Ensure SSH config permissions are strict (600) so OpenSSH never complains
+if [[ -f "$REPO_DIR/ssh/config" ]]; then
+  SSH_MODE="$(stat -f '%Lp' "$REPO_DIR/ssh/config" 2>/dev/null || stat -c '%a' "$REPO_DIR/ssh/config" 2>/dev/null || echo '')"
+  if [[ "$SSH_MODE" == "600" ]]; then
+    log_ok "SSH config permissions (600)"
+  elif [[ "$DRY_RUN" == true ]]; then
+    log_plan "Would set permissions 600 on $REPO_DIR/ssh/config (currently $SSH_MODE)"
+    if [[ "$CHECK_ONLY" == true ]]; then
+      ISSUES=$((ISSUES + 1))
+    fi
+  else
+    chmod 600 "$REPO_DIR/ssh/config"
+    log_done "Set permissions 600 on $REPO_DIR/ssh/config"
+  fi
+fi
 
 # 2. Non-destructive checks for ~/.zshrc and ~/.gitconfig
 check_file_contains \
