@@ -182,6 +182,16 @@ def build_resume_command(tool: str, session_id: str, extra_flags: list[str]) -> 
     return " ".join(shlex.quote(p) for p in parts)
 
 
+def project_group_key(cwd: str) -> str:
+    short = shorten_home(cwd)
+    if short.startswith("~/gr/"):
+        segs = short[len("~/gr/") :].split("/")
+        if len(segs) >= 3:
+            return segs[2].removesuffix(".git").lower()
+        return segs[-1].removesuffix(".git").lower()
+    return os.path.basename(cwd).removesuffix(".git").lower()
+
+
 def discover_sessions() -> list[dict]:
     claude_sessions = load_claude_sessions()
     agy_summaries = load_agy_summaries()
@@ -233,6 +243,7 @@ def discover_sessions() -> list[dict]:
                 "cwd": cwd,
                 "cwd_short": shorten_home(cwd),
                 "project": shorten_home(cwd).removeprefix("~/gr/github/"),
+                "project_group": project_group_key(cwd),
                 "session_id": sid,
                 "title": title,
                 "flags": extra_flags,
@@ -240,7 +251,14 @@ def discover_sessions() -> list[dict]:
             }
         )
 
-    sessions.sort(key=lambda s: (s["project"].lower(), s["tool"], s["tty"]))
+    sessions.sort(
+        key=lambda s: (
+            s["project_group"],
+            s["cwd"].lower(),
+            0 if s["tool"] == "claude" else 1,
+            s["tty"],
+        )
+    )
     return sessions
 
 
