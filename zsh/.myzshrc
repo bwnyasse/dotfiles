@@ -213,6 +213,25 @@ if [[ "$TERM_PROGRAM" == "iTerm.app" && -f "/Applications/iTerm.app/Contents/Res
   source "/Applications/iTerm.app/Contents/Resources/iterm2_shell_integration.zsh"
 fi
 
+# Publish concise project path to iTerm2 as `user.short_path` (for Rich Tabs: `\(user.short_path)`)
+# Example: ~/gr/github/Oloodi/notairo -> Oloodi/notairo
+_iterm2_update_short_path() {
+  [[ "$TERM_PROGRAM" == "iTerm.app" ]] || return 0
+  local short="${PWD#$HOME/gr/github/}"
+  if [[ "$short" == "$PWD" ]]; then
+    short="${PWD/#$HOME/~}"
+  fi
+  short="${short%.git}"
+  local b64
+  b64="$(printf '%s' "$short" | base64 | tr -d '\n')"
+  printf '\e]1337;SetUserVar=short_path=%s\a' "$b64"
+}
+if [[ "$TERM_PROGRAM" == "iTerm.app" && -o interactive ]]; then
+  autoload -Uz add-zsh-hook
+  add-zsh-hook chpwd _iterm2_update_short_path
+  _iterm2_update_short_path
+fi
+
 # Set terminal/tab title (iTerm2 & Ghostty)
 tabtitle() {
   printf '\e]1;%s\a\e]2;%s\a' "$*" "$*"

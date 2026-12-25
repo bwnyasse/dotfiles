@@ -15,7 +15,12 @@
       "Vertical Spacing": 1.06,
       "Option Key Sends": 2,
       "Right Option Key Sends": 0,
-      "Show Rich Tab Content": true
+      "Show Rich Tab Content": true,
+      "Tab Content Lines": {
+        "builtin.directory": {
+          "text": "\\(user.short_path)"
+        }
+      }
     }
   ]
 }

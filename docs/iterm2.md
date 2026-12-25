@@ -12,7 +12,7 @@ Inherits from your `Default` profile (preserving `Monaco 15`, `#000000` backgrou
 - **Directory recycling** (`Custom Directory: "Recycle"`) — `Cmd + T` opens in the current project folder.
 - **Option keys**: Left Option = `Esc+` (for shortcuts like `Option+P` in Claude Code), Right Option = `Normal` (preserves macOS special characters).
 - **Line spacing**: `Vertical Spacing: 1.06` for easier reading.
-- **Tab subtitle**: `Show Rich Tab Content` is enabled by default; set it to `false` in `iterm2/profiles.json` to hide the path line under each tab title in the left sidebar.
+- **Rich Tabs with short path**: keeps iTerm2 Rich Tabs enabled (showing Claude Code working/waiting status) while replacing the verbose `/Users/...` directory line with `\(user.short_path)` (e.g. `Oloodi/notairo`, published automatically by `zsh/.myzshrc` on `cd`).
 
 ## First-Time Activation
 
