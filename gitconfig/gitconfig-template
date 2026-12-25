@@ -13,6 +13,3 @@ path = ~/gr/github/bwnyasse/dotfiles/gitconfig/gitconfig-bitbucket
 [includeIf "gitdir:~/gr/bitbucket_oloodi/"]
 path = ~/gr/github/bwnyasse/dotfiles/gitconfig/gitconfig-bitbucket-oloodi
 
-## DATAVALET
-[includeIf "gitdir:~/gr/gitlab-datavalet/"]
-path = ~/gr/github/bwnyasse/dotfiles/gitconfig/gitconfig-gitlab-datavalet
