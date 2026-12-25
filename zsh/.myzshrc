@@ -328,11 +328,63 @@ _tab_project_label() {
   esac
 }
 
-# Launch Claude Code with uppercase project title (locked against Claude overwrites) & per-project tab color
+# Extract a concise uppercase model tag from CLI flags (--model) or tool settings.json
+_tab_model_tag() {
+  local tool="$1"
+  shift
+  local raw="" prev="" arg=""
+  for arg in "$@"; do
+    if [[ "$prev" == "--model" ]]; then
+      raw="$arg"
+      break
+    fi
+    if [[ "$arg" == --model=* ]]; then
+      raw="${arg#--model=}"
+      break
+    fi
+    prev="$arg"
+  done
+
+  if [[ -z "$raw" ]]; then
+    local cfg=""
+    if [[ "$tool" == "claude" ]]; then
+      cfg="$HOME/.claude/settings.json"
+    elif [[ "$tool" == "agy" ]]; then
+      cfg="$HOME/.gemini/antigravity-cli/settings.json"
+    fi
+    if [[ -f "$cfg" ]]; then
+      raw="$(sed -nE 's/^[[:space:]]*"model"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' "$cfg" | head -n 1)"
+    fi
+  fi
+
+  [[ -z "$raw" ]] && return 0
+  local lower="${raw:l}"
+  case "$lower" in
+    *opus*)         echo "OPUS" ;;
+    *sonnet*)       echo "SONNET" ;;
+    *haiku*)        echo "HAIKU" ;;
+    *fable*)        echo "FABLE" ;;
+    *neon*)         echo "NEON" ;;
+    *carbon*)       echo "CARBON" ;;
+    *helium*)       echo "HELIUM" ;;
+    *hydrogen*)     echo "HYDROGEN" ;;
+    *flash*)        echo "FLASH" ;;
+    *orchestrator*) echo "ORCH" ;;
+    *pro*)          echo "PRO" ;;
+    *)
+      local fallback="${raw%%[\[ \(]*}"
+      echo "${fallback:u}"
+      ;;
+  esac
+}
+
+# Launch Claude Code with uppercase project-model title (locked against Claude overwrites) & per-project tab color
 cl() {
-  local label
+  local label model_tag title
   label="$(_tab_project_label)"
-  tabtitle "${label}"
+  model_tag="$(_tab_model_tag claude "$@")"
+  title="${label}${model_tag:+-$model_tag}"
+  tabtitle "${title}"
   tabcolor project
   CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1 command claude "$@"
   local rc=$?
@@ -340,11 +392,13 @@ cl() {
   return $rc
 }
 
-# Launch Antigravity CLI with uppercase project title & per-project tab color
+# Launch Antigravity CLI with uppercase project-model title & per-project tab color
 ag() {
-  local label
+  local label model_tag title
   label="$(_tab_project_label)"
-  tabtitle "${label}"
+  model_tag="$(_tab_model_tag agy "$@")"
+  title="${label}${model_tag:+-$model_tag}"
+  tabtitle "${title}"
   tabcolor project
   command agy "$@"
   local rc=$?

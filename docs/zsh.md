@@ -14,8 +14,8 @@ Sourced from `~/.zshrc` after Oh My Zsh (`garyblessington` theme + `git` plugin)
 
 | Command | Description |
 |---|---|
-| `cl [args]` | Launch `claude` (`CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1`), title `<PROJECT>`, per-project iTerm2 tab color |
-| `ag [args]` | Launch `agy`, title `<PROJECT>`, per-project iTerm2 tab color |
+| `cl [args]` | Launch `claude` (`CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1`), title `<PROJECT>-<MODEL>`, per-project iTerm2 tab color |
+| `ag [args]` | Launch `agy`, title `<PROJECT>-<MODEL>`, per-project iTerm2 tab color |
 | `tabtitle <name>` | Set the current terminal tab title manually |
 | `tabcolor <color\|reset>` | Tint the current iTerm2 tab (`project`, `amber`, `indigo`, `green`, `purple`, `red`, `#RRGGBB`, `reset`) |
 | `cdp` | Fuzzy-jump (`fzf`) to any Git repo under `~/gr/` |
