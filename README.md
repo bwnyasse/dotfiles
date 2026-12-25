@@ -9,7 +9,8 @@ Personal macOS dotfiles for Zsh, multi-context Git profiles, and Ghostty.
 ├── ghostty/
 │   └── config                       # Ghostty config (symlinked to ~/.config/ghostty/config)
 ├── gitconfig/
-│   ├── gitconfig-template           # Directory-based includeIf rules (included from ~/.gitconfig)
+│   ├── gitconfig-template           # Directory-based includeIf rules + shared Git defaults
+│   ├── ignore                       # Global gitignore (symlinked to ~/.config/git/ignore)
 │   ├── gitconfig-github             # GitHub identity + SSH + GPG signing
 │   ├── gitconfig-gitlab             # GitLab identity + SSH + GPG signing
 │   ├── gitconfig-bitbucket          # Bitbucket identity + SSH
@@ -50,6 +51,12 @@ Sourced from `~/.zshrc` after Oh My Zsh (`garyblessington` theme + `git` plugin)
 - **Fast tab startup**: `nvm` is lazy-loaded on first `nvm` invocation (keeping Homebrew `node` immediately available and cutting ~400 ms per tab).
 - **Plugins**: `fzf` is loaded via `~/.fzf.zsh` in `~/.zshrc`; `zsh-autosuggestions` is sourced automatically when installed.
 - **Toolchains**: FVM (`~/fvm/default/bin`), OpenJDK 17 (`JAVA_HOME`), Python 3.13, DVM, Cargo, deduplicated `PATH` (`typeset -U path PATH`).
+- **Multi-tab CLI helpers**:
+  - `cl` / `ag` — launch `claude` / `agy` and automatically title the Ghostty/iTerm2 tab (`claude:<repo>`, `agy:<repo>`).
+  - `tabtitle <name>` — set the current tab title manually.
+  - `cdp` — fuzzy-jump (`fzf`) to any Git repository under `~/gr/`.
+  - `gcp-use [profile|default]` — switch `CLOUDSDK_CONFIG` per tab across `~/.config/gcloud-*` profiles.
+  - `wtnew <branch> [base]` — create a sibling Git worktree and `cd` into it (useful to run `claude` and `agy` in parallel on the same repo).
 - **Local private overrides**: create `~/.myzshrc.local` for machine-specific secrets or env vars (ignored by Git).
 
 ## Ghostty (`ghostty/config`)
@@ -68,7 +75,7 @@ Configured for macOS with a native tabs workflow (multiple parallel `claude` / `
 
 ## Git (`gitconfig/`)
 
-`~/.gitconfig` includes `gitconfig/gitconfig-template`, which selects identity, SSH key, and GPG signing key automatically based on repository directory under `~/gr/`:
+`~/.gitconfig` includes `gitconfig/gitconfig-template`, which sets shared defaults (`fetch.prune`, `diff.algorithm = histogram`, `diff.colorMoved`, `rerere`) and selects identity, SSH key, and GPG signing key automatically based on repository directory under `~/gr/`. Global ignore rules (`gitconfig/ignore`) are symlinked to `~/.config/git/ignore` (including `.DS_Store`, `**/.claude/settings.local.json`, `**/CLAUDE.local.md`, and `**/.antigravitycli/`).
 
 | Directory | Profile | GPG Signing |
 |---|---|---|
