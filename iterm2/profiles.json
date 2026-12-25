@@ -1,0 +1,21 @@
+{
+  "Profiles": [
+    {
+      "Name": "CLI Agents",
+      "Guid": "B7A3F2E1-4C8D-4A9E-9F1B-2E6D8C0A1B3E",
+      "Dynamic Profile Parent Name": "Default",
+      "Unlimited Scrollback": true,
+      "Scrollback Lines": 50000,
+      "Prompt Before Closing 2": 2,
+      "Silence Bell": true,
+      "Visual Bell": false,
+      "BM Growl": true,
+      "Send Terminal Generated Alerts": true,
+      "Custom Directory": "Recycle",
+      "Vertical Spacing": 1.06,
+      "Option Key Sends": 2,
+      "Right Option Key Sends": 0,
+      "Show Rich Tab Content": true
+    }
+  ]
+}
