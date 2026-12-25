@@ -1,48 +1,71 @@
-plugins=(
-  fzf-tab # to turn it on and off: toggle-fzf-tab
-  zsh-autosuggestions
-  fzf
-)
+# Deduplicate PATH entries automatically
+typeset -U path PATH
 
-################### NVM (Node Version Manager) ###############
-# As per Homebrew installation instructions for NVM
+################### ZSH PLUGINS ###############################
+# Note: ~/.zshrc sources oh-my-zsh.sh before this file, so setting
+# `plugins=(...)` here would have no effect.
+# - `fzf` is already loaded via `~/.fzf.zsh` in ~/.zshrc.
+# - `zsh-autosuggestions` is sourced directly below when installed.
+if [[ -o interactive ]]; then
+  if [[ -f "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh" ]]; then
+    source "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh"
+  elif [[ -f "${ZSH:-$HOME/.oh-my-zsh}/plugins/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh" ]]; then
+    source "${ZSH:-$HOME/.oh-my-zsh}/plugins/zsh-autosuggestions/zsh-autosuggestions.plugin.zsh"
+  fi
+fi
+
+################### NVM (Node Version Manager) ################
+# Lazy-loaded to keep shell/tab startup fast (~400ms saved per tab).
+# Default `node` remains Homebrew's node until `nvm` is invoked.
 export NVM_DIR="$HOME/.nvm"
-[ -s "/opt/homebrew/opt/nvm/nvm.sh" ] && \. "/opt/homebrew/opt/nvm/nvm.sh"  # This loads nvm
-[ -s "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm" ] && \. "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm"  # This loads nvm bash_completion
-#############################################################
+_load_nvm() {
+  unset -f nvm _load_nvm
+  [ -s "/opt/homebrew/opt/nvm/nvm.sh" ] && \. "/opt/homebrew/opt/nvm/nvm.sh"
+  [ -s "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm" ] && \. "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm"
+}
+nvm() {
+  _load_nvm
+  nvm "$@"
+}
 
-################### SOURCING ###############
+################### PATH & TOOLCHAINS #########################
 
+# Dart / Flutter (FVM)
 export PATH="$PATH:$HOME/.pub-cache/bin"
-export PATH="/Users/boris-wilfriednyasse/fvm/versions/3.24.4/bin:$PATH"
-#export PATH="$PATH:$HOME/dev/flutter/bin"
-#export PATH="$PATH:$HOME/dev/terraform"
-#export PATH="$PATH:$HOME/gr/googlesource/fuchsia/.jiri_root/bin"
+export PATH="$HOME/fvm/default/bin:$PATH"
 
-# JAVA
-# JAVA Configuration
+# Java (OpenJDK 17)
 export PATH="/opt/homebrew/opt/openjdk@17/bin:$PATH"
-export JAVA_HOME="/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"
+if [[ -d "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home" ]]; then
+  export JAVA_HOME="/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"
+elif [[ -x /usr/libexec/java_home ]]; then
+  export JAVA_HOME="$(/usr/libexec/java_home -v 17 2>/dev/null)"
+fi
 export CPPFLAGS="-I/opt/homebrew/opt/openjdk@17/include"
 
-# PYTHON
+# Python
 export PATH="/opt/homebrew/opt/python@3.13/bin:$PATH"
 
+# Editor
 export VISUAL=vim
 export EDITOR="$VISUAL"
 
-# Tell homebrew to not autoupdate every single time I run it (just once a week).
+# Tell Homebrew to auto-update at most once a week.
 export HOMEBREW_AUTO_UPDATE_SECS=604800
 
-###### GCP Config ######
-# The next line updates PATH for the Google Cloud SDK.
-#if [ -f '$HOME/Documents/gcp/google-cloud-sdk/path.zsh.inc' ]; then . '$HOME/Documents/gcp/google-cloud-sdk/path.zsh.inc'; fi
+################### HISTORY & FZF #############################
+setopt EXTENDED_HISTORY
+setopt HIST_EXPIRE_DUPS_FIRST
+setopt HIST_IGNORE_DUPS
+setopt HIST_IGNORE_ALL_DUPS
+setopt HIST_IGNORE_SPACE
+setopt HIST_FIND_NO_DUPS
+setopt HIST_SAVE_NO_DUPS
+unsetopt HIST_BEEP
 
-# The next line enables shell command completion for gcloud.
-#if [ -f '$HOME/Documents/gcp/google-cloud-sdk/completion.zsh.inc' ]; then . '$HOME/Documents/gcp/google-cloud-sdk/completion.zsh.inc'; fi
+export FZF_DEFAULT_OPTS='--height 40% --layout=reverse --border'
 
-################### ALIAS ###############
-#########################################
+################### ALIASES ###################################
 alias h='history'
 alias c='clear'
 alias ll='ls -alF'
@@ -51,32 +74,12 @@ alias gogr='cd $HOME/gr'
 alias gohome='cd $HOME/'
 alias godotfiles="cd $HOME/gr/github/bwnyasse/dotfiles"
 
-#### Learning Python
-#alias go-python-remote-server='ssh cloud_user@borisnyasse1c.mylabserver.com'
-
-## ------------------
-## FZF - no duplicate line in zsh history
-##
-setopt EXTENDED_HISTORY
-setopt HIST_EXPIRE_DUPS_FIRST
-setopt HIST_IGNORE_DUPS
-setopt HIST_IGNORE_ALL_DUPS
-setopt HIST_IGNORE_SPACE
-setopt HIST_FIND_NO_DUPS
-setopt HIST_SAVE_NO_DUPS
-setopt HIST_BEEP
-export FZF_DEFAULT_OPTS='--height 40% --layout=reverse --border'
-
-## -------------------
 ## DOCKER
-##
 # Docker image visualization (usage: `dockviz images -t`).
 alias dockviz="docker run --rm -v /var/run/docker.sock:/var/run/docker.sock nate/dockviz"
 alias ls-containers="docker ps --format 'table {{.ID}}\t{{.Names}}\t{{.RunningFor}}\t{{.Status}}'"
 
-## -------------------
 ## GIT
-##
 alias gs='git status'
 alias gst='git status'
 alias gpr='git pull --rebase'
@@ -98,9 +101,7 @@ alias go-step5='git reset --hard && git checkout step5'
 alias go-step6='git reset --hard && git checkout step6'
 alias go-step7='git reset --hard && git checkout step7'
 
-## -------------------
 ## MAVEN
-##
 alias install='mvn clean install'
 alias installD='mvn clean install -DskipTests=true'
 alias installN='mvn install'
@@ -109,50 +110,45 @@ alias compileD='mvn clean compile -DskipTests=true'
 alias compileN='mvn compile'
 alias mvndoc='mvn clean site site:run "-Dsite.outputEncoding=ISO-8859-1"'
 
-################ FUNCTIONS ###############
-##########################################
-
-## --------------------
 ## GCLOUD
-##
 alias gcloud_current_project='gcloud config get-value project'
 
+################### FUNCTIONS #################################
+
 gcloudconnect() {
-  local project=$1
-  gcloud alpha cloud-shell ssh --project $project
+  local project="$1"
+  gcloud alpha cloud-shell ssh --project "$project"
 }
 
-## Create a deployment for a given config.yaml file
+# Create a deployment for a given config.yaml file
 gcloud_deployment_create() {
-  local name=$1
-  gcloud deployment-manager deployments create $1 --config config.yaml
+  local name="$1"
+  gcloud deployment-manager deployments create "$name" --config config.yaml
 }
-
-
 
 # Enter a running Docker container.
 denter() {
-  if [[ ! "$1" ]] ; then
-      echo "You must supply a container ID or name."
-      return 0
+  if [[ -z "$1" ]]; then
+    echo "You must supply a container ID or name."
+    return 1
   fi
 
-  docker exec -it $1 bash
-  return 0
+  docker exec -it "$1" bash
 }
 
 # Git upstream branch syncer.
-# Usage: gsync master (checks out master, pull upstream, push origin).
+# Usage: gitsync master (checks out master, pull upstream, push origin).
 gitsync() {
-  if [[ ! "$1" ]] ; then
-      echo "You must supply a branch."
-      return 0
+  if [[ -z "$1" ]]; then
+    echo "You must supply a branch."
+    return 1
   fi
 
-  BRANCHES=$(git branch --list $1)
-  if [ ! "$BRANCHES" ] ; then
-     echo "Branch $1 does not exist."
-     return 0
+  local branches
+  branches=$(git branch --list "$1")
+  if [[ -z "$branches" ]]; then
+    echo "Branch $1 does not exist."
+    return 1
   fi
 
   git checkout "$1" && \
@@ -162,42 +158,67 @@ gitsync() {
 
 # Delete a given line number in the known_hosts file.
 knownrm() {
-  re='^[0-9]+$'
-  if ! [[ $1 =~ $re ]] ; then
-    echo "error: line number missing" >&2;
+  local re='^[0-9]+$'
+  if ! [[ "$1" =~ $re ]]; then
+    echo "error: line number missing" >&2
+    return 1
+  fi
+  sed -i '' "${1}d" "$HOME/.ssh/known_hosts"
+}
+
+# Copy a public SSH key to a remote host.
+# Usage: push-ssh-key user@host [~/.ssh/id_ed25519_github.pub]
+push-ssh-key() {
+  local host="$1"
+  local pubkey="${2:-$HOME/.ssh/id_ed25519.pub}"
+  if [[ -z "$host" ]]; then
+    echo "Usage: push-ssh-key <user@host> [path/to/key.pub]" >&2
+    return 1
+  fi
+  if [[ ! -f "$pubkey" ]]; then
+    echo "error: public key not found: $pubkey" >&2
+    return 1
+  fi
+  ssh-copy-id -i "$pubkey" "$host"
+}
+
+# Print octal permissions of a file (macOS BSD stat + Linux GNU fallback).
+octalpermission_file() {
+  if [[ -z "$1" ]]; then
+    echo "Usage: octalpermission_file <path>" >&2
+    return 1
+  fi
+  if [[ "$OSTYPE" == darwin* ]]; then
+    stat -f "%Lp %N" "$1"
   else
-    sed -i '' "$1d" $HOME/.ssh/known_hosts
+    stat -c "%a %n" "$1"
   fi
 }
 
-push-ssh-key() {
-  ssh $1 "echo '`cat $HOME/.ssh/id_ed25519.pub`' >> $HOME/.ssh/authorized_keys"
-}
-
-octalpermission_file() {
-    stat -c "%a %n" "$1"
-}
-
 my_public_ip() {
-    curl https://ipinfo.io/ip
+  curl -fsSL https://ipinfo.io/ip
+  echo
 }
 
-## -------------------
 ## VMS CONNECTION
-##
 go_host() {
-    host_connection=$1
-    ssh -oStrictHostKeyChecking=no $host_connection
+  local host_connection="$1"
+  ssh -oStrictHostKeyChecking=no "$host_connection"
 }
 
-## DVM
-######
-if [[ -f ~/.dvm/scripts/dvm ]]; then
-  . ~/.dvm/scripts/dvm
+################### VERSION MANAGERS & LOCAL OVERRIDES ########
+
+# DVM (Dart Version Manager)
+if [[ -f "$HOME/.dvm/scripts/dvm" ]]; then
+  . "$HOME/.dvm/scripts/dvm"
 fi
 
-## RUSH
-######
-if [[ -f ~/.cargo/env ]]; then
-  . ~/.cargo/env
+# Rust / Cargo (normally already loaded by ~/.zshenv)
+if (( ! $+commands[cargo] )) && [[ -f "$HOME/.cargo/env" ]]; then
+  . "$HOME/.cargo/env"
+fi
+
+# Optional machine-local overrides (never committed)
+if [[ -f "$HOME/.myzshrc.local" ]]; then
+  source "$HOME/.myzshrc.local"
 fi
