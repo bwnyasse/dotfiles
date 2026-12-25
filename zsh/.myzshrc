@@ -208,25 +208,81 @@ go_host() {
 
 ################### CLI & MULTI-TAB WORKFLOW ##################
 
-# Set terminal/tab title (Ghostty & iTerm2)
+# iTerm2 Shell Integration (loaded only inside iTerm2; zero overhead in Ghostty)
+if [[ "$TERM_PROGRAM" == "iTerm.app" && -f "/Applications/iTerm.app/Contents/Resources/iterm2_shell_integration.zsh" ]]; then
+  source "/Applications/iTerm.app/Contents/Resources/iterm2_shell_integration.zsh"
+fi
+
+# Set terminal/tab title (iTerm2 & Ghostty)
 tabtitle() {
-  printf '\e]2;%s\a' "$*"
+  printf '\e]1;%s\a\e]2;%s\a' "$*" "$*"
 }
 
-# Launch Claude Code with an auto-named tab (e.g. `claude:dotfiles`)
+# Set iTerm2 tab background color (no-op in other terminals)
+# Usage: tabcolor amber|indigo|green|purple|red|reset|#RRGGBB
+tabcolor() {
+  [[ "$TERM_PROGRAM" == "iTerm.app" ]] || return 0
+  local hex=""
+  case "${1:-reset}" in
+    reset|default|off)
+      printf '\e]6;1;bg;*;default\a'
+      return 0
+      ;;
+    amber|claude)  hex="5c3317" ;;
+    indigo|agy)    hex="1f365c" ;;
+    green)         hex="1e4631" ;;
+    purple)        hex="3d2459" ;;
+    red)           hex="5c1f24" ;;
+    \#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F])
+      hex="${1#\#}"
+      ;;
+    *)
+      echo "Usage: tabcolor <amber|indigo|green|purple|red|reset|#RRGGBB>" >&2
+      return 1
+      ;;
+  esac
+  local r=$((16#${hex:0:2}))
+  local g=$((16#${hex:2:2}))
+  local b=$((16#${hex:4:2}))
+  printf '\e]6;1;bg;red;brightness;%d\a\e]6;1;bg;green;brightness;%d\a\e]6;1;bg;blue;brightness;%d\a' "$r" "$g" "$b"
+}
+
+# Compute concise uppercase project label for tab titles
+_tab_project_label() {
+  local dir="${PWD:t}"
+  case "$dir" in
+    web|app|api|frontend|backend|client|server|src)
+      local parent="${PWD:h:t}"
+      echo "${parent:u}/${dir:u}"
+      ;;
+    *)
+      echo "${dir:u}"
+      ;;
+  esac
+}
+
+# Launch Claude Code with uppercase project tab title & warm amber tab tint
 cl() {
-  local repo
-  repo="$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")"
-  tabtitle "claude:${repo}"
+  local label
+  label="$(_tab_project_label)"
+  tabtitle "${label} · claude"
+  tabcolor claude
   command claude "$@"
+  local rc=$?
+  tabcolor reset
+  return $rc
 }
 
-# Launch Antigravity CLI with an auto-named tab (e.g. `agy:dotfiles`)
+# Launch Antigravity CLI with uppercase project tab title & indigo tab tint
 ag() {
-  local repo
-  repo="$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")"
-  tabtitle "agy:${repo}"
+  local label
+  label="$(_tab_project_label)"
+  tabtitle "${label} · agy"
+  tabcolor agy
   command agy "$@"
+  local rc=$?
+  tabcolor reset
+  return $rc
 }
 
 # Fuzzy-jump to any Git repository under ~/gr (requires fzf)
