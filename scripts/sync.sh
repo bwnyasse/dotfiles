@@ -126,8 +126,9 @@ else
 fi
 echo
 
-# 1. Ghostty symlink
+# 1. Symlinks
 ensure_symlink "$REPO_DIR/ghostty/config" "$HOME/.config/ghostty/config"
+ensure_symlink "$REPO_DIR/gitconfig/ignore" "$HOME/.config/git/ignore"
 
 # 2. Non-destructive checks for ~/.zshrc and ~/.gitconfig
 check_file_contains \

@@ -1,0 +1,13 @@
+# Global Git ignore rules (symlinked to ~/.config/git/ignore)
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# AI CLI local/personal files (Claude Code & Antigravity)
+**/.claude/settings.local.json
+**/.claude/*.local.md
+**/CLAUDE.local.md
+**/.antigravitycli/

@@ -1,3 +1,13 @@
+[fetch]
+	prune = true
+
+[diff]
+	algorithm = histogram
+	colorMoved = default
+
+[rerere]
+	enabled = true
+
 [includeIf "gitdir:~/gr/github/"]
 path = ~/gr/github/bwnyasse/dotfiles/gitconfig/gitconfig-github
 
