@@ -6,6 +6,7 @@ Personal macOS dotfiles for Zsh, multi-context Git profiles, and Ghostty.
 
 ```text
 .
+├── Brewfile                         # Curated Homebrew taps, formulae, and casks
 ├── ghostty/
 │   └── config                       # Ghostty config (symlinked to ~/.config/ghostty/config)
 ├── gitconfig/
@@ -18,6 +19,8 @@ Personal macOS dotfiles for Zsh, multi-context Git profiles, and Ghostty.
 │   └── gitconfig-cloud-source       # Google Cloud Source identity + SSH
 ├── scripts/
 │   └── sync.sh                      # Idempotent symlink & configuration check script
+├── ssh/
+│   └── config                       # SSH client config (symlinked to ~/.ssh/config, mode 600)
 └── zsh/
     └── .myzshrc                     # Personal Zsh config (sourced from ~/.zshrc)
 ```
@@ -84,3 +87,16 @@ Configured for macOS with a native tabs workflow (multiple parallel `claude` / `
 | `~/gr/bitbucket/` | `gitconfig-bitbucket` | No |
 | `~/gr/bitbucket_oloodi/` | `gitconfig-bitbucket-oloodi` | Yes |
 | `~/gr/cloud-source/` | `gitconfig-cloud-source` | No |
+
+## SSH (`ssh/config`)
+
+Symlinked to `~/.ssh/config` with `600` permissions enforced by `scripts/sync.sh`. Private keys (`~/.ssh/id_*`) are never stored in this repository.
+
+## Homebrew (`Brewfile`)
+
+Install or verify all Homebrew packages and casks from the repo root:
+
+```bash
+brew bundle check     # Verify everything in Brewfile is installed
+brew bundle install   # Install missing packages on a new Mac
+```
