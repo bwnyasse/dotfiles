@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Local private overrides & secrets (never commit)
+*.local
+*.local.*
+.env
+.env.*
+*.secret
+*.key
+*.pem
+
+# Editor / temporary files
+*~
+*.swp
+*.swo
+.vscode/
+.idea/
