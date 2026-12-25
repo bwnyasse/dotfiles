@@ -461,6 +461,78 @@ gcp-use() {
   echo "Switched tab CLOUDSDK_CONFIG -> $CLOUDSDK_CONFIG"
 }
 
+# Pretty Git diff review for AI changes (powered by git-delta)
+# Usage:
+#   review           # Working tree diff vs HEAD + untracked files
+#   review -s        # Same in side-by-side mode (great after Cmd+Shift+Enter zoom)
+#   review main      # Review all commits since `main`
+#   review -s HEAD~3 # Side-by-side review of last 3 commits
+review() {
+  local side_by_side=false
+  local ref=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -s|--side|--side-by-side)
+        side_by_side=true
+        shift
+        ;;
+      -h|--help)
+        echo "Usage: review [-s|--side-by-side] [git-ref]"
+        return 0
+        ;;
+      *)
+        ref="$1"
+        shift
+        ;;
+    esac
+  done
+
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
+    echo "error: not inside a git repository" >&2
+    return 1
+  }
+
+  local -a delta_env=()
+  if [[ "$side_by_side" == true ]]; then
+    delta_env=(DELTA_FEATURES="+side-by-side")
+  fi
+
+  if [[ -n "$ref" ]]; then
+    echo "=== Diff vs ${ref} ==="
+    git --no-pager diff --stat "${ref}...HEAD"
+    echo
+    env "${delta_env[@]}" git diff "${ref}...HEAD"
+    return $?
+  fi
+
+  local untracked
+  untracked="$(git ls-files --others --exclude-standard)"
+
+  {
+    echo "=== Status ==="
+    git status -sb
+    echo
+    if ! git diff --quiet HEAD 2>/dev/null; then
+      echo "=== Tracked changes (vs HEAD) ==="
+      git --no-pager diff --stat HEAD
+      echo
+      git --no-pager diff --color=always HEAD
+    fi
+    if [[ -n "$untracked" ]]; then
+      echo "=== New untracked files ==="
+      local f
+      while IFS= read -r f; do
+        [[ -f "$f" ]] || continue
+        git --no-pager diff --no-index --color=always /dev/null "$f" || true
+      done <<< "$untracked"
+    fi
+  } | if command -v delta >/dev/null 2>&1; then
+        env "${delta_env[@]}" delta --paging=always
+      else
+        less -FRX
+      fi
+}
+
 # Create a sibling Git worktree & cd into it (great for parallel claude/agy tabs)
 # Usage: wtnew <branch-name> [base-ref]
 wtnew() {

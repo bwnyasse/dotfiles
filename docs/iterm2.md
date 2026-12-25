@@ -25,6 +25,13 @@ When running inside iTerm2 (`$TERM_PROGRAM == "iTerm.app"`), `zsh/.myzshrc` auto
 - **Clean tab titles**: `cl` and `ag` set the tab title to `<PROJECT>-<MODEL>` (e.g. `NOTAIRO-OPUS`, `NOTAIRO-NEON`, `NOTAIRO-FLASH`, detected from `--model` or `settings.json`), while iTerm2 appends `(claude)` / `(agy)` automatically. `cl` also sets `CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1` so Claude Code never overwrites your project title.
 - **Per-project tab colors**: `cl` and `ag` assign a deterministic dark color per project (13-color palette), so `NOTAIRO (claude)` and `NOTAIRO (agy)` — or monorepo subfolders under `krow/` — share the exact same color. Override any project color in `~/.myzshrc.local` with `TAB_PROJECT_COLORS[notairo]="#1f4e79"`, or tint manually with `tabcolor <project|amber|indigo|green|purple|red|reset|#RRGGBB>`.
 
+## Split & Diff Review Workflow
+
+- **`Cmd + D`** — open a vertical split in the same project directory (thanks to `Custom Directory: "Recycle"`) while `claude` / `agy` keeps running on the left.
+- **`review`** / **`review -s`** — inspect all working-tree changes + untracked files with `git-delta` (use `-s` for side-by-side).
+- **`Cmd + Shift + Enter`** — temporarily maximize/restore the active split pane (`Maximize Active Pane`) for full-width side-by-side diffs.
+- **`Cmd + [` / `Cmd + ]`** — switch between split panes; **`Cmd + W`** closes the empty split cleanly.
+
 ## Save & Restore Active CLI Sessions
 
 Snapshot all running `claude` and `agy` TTY sessions (with working directories, flags, and exact session/conversation IDs) before restarting iTerm2 or macOS:

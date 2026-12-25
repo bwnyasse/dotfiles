@@ -2,7 +2,7 @@
 
 ## Git Multi-Context Profiles
 
-`~/.gitconfig` includes `gitconfig/gitconfig-template`, which sets shared defaults (`fetch.prune`, `diff.algorithm = histogram`, `diff.colorMoved`, `rerere`) and selects identity, SSH key, and GPG signing key automatically based on repository directory under `~/gr/`:
+`~/.gitconfig` includes `gitconfig/gitconfig-template`, which sets shared defaults (`delta` pager with syntax highlighting & line numbers, `fetch.prune`, `diff.algorithm = histogram`, `diff.colorMoved`, `rerere`) and selects identity, SSH key, and GPG signing key automatically based on repository directory under `~/gr/`:
 
 | Directory | Profile | GPG Signing |
 |---|---|---|
