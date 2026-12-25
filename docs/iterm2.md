@@ -21,3 +21,15 @@ Open `iTerm2 → Settings → Profiles`, select **`CLI Agents`**, and click **Ot
 ## Shell Integration & Tab Colors
 
 When running inside iTerm2 (`$TERM_PROGRAM == "iTerm.app"`), `zsh/.myzshrc` automatically loads the bundled `iterm2_shell_integration.zsh` (unlocking `Cmd + Shift + ↑/↓` prompt jumps) and tints tabs via `cl` (warm amber), `ag` (indigo), or `tabcolor <color|reset>`.
+
+## Save & Restore Active CLI Sessions
+
+Snapshot all running `claude` and `agy` TTY sessions (with working directories, flags, and exact session/conversation IDs) before restarting iTerm2 or macOS:
+
+```zsh
+iterm-save                         # Writes iterm2-sessions.local.json + .md (gitignored)
+iterm-list                         # Show saved sessions
+iterm-restore --dry-run            # Preview tabs & resume commands
+iterm-restore                      # Open all saved sessions in a new iTerm2 window ('CLI Agents' profile)
+iterm-restore --filter notairo     # Restore only matching project(s)
+```

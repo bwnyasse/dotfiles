@@ -21,4 +21,5 @@ Sourced from `~/.zshrc` after Oh My Zsh (`garyblessington` theme + `git` plugin)
 | `cdp` | Fuzzy-jump (`fzf`) to any Git repo under `~/gr/` |
 | `gcp-use [profile\|default]` | Switch `CLOUDSDK_CONFIG` per tab (`~/.config/gcloud-*`) |
 | `wtnew <branch> [base]` | Create a sibling Git worktree (`../<repo>-<branch>`) and `cd` into it |
+| `iterm-save` / `iterm-restore` | Snapshot & auto-restore active `claude`/`agy` iTerm2 tabs (`--dry-run`, `--filter`) |
 | `zshreload` | Reload `~/.zshrc` in the current tab |
