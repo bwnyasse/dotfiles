@@ -30,7 +30,7 @@ tabtitle() {
 }
 
 # Set iTerm2 tab background color (no-op in other terminals)
-# Usage: tabcolor project|amber|indigo|green|purple|red|reset|#RRGGBB
+# Usage: tabcolor project|amber|blue|teal|indigo|green|purple|red|orange|reset|#RRGGBB
 tabcolor() {
   [[ "$TERM_PROGRAM" == "iTerm.app" ]] || return 0
   local hex=""
@@ -40,16 +40,19 @@ tabcolor() {
       return 0
       ;;
     project)       hex="$(_tab_project_color)" ;;
-    amber|claude)  hex="6b3a19" ;;
-    indigo|agy)    hex="2c3e75" ;;
-    green)         hex="1e5631" ;;
-    purple)        hex="4a2561" ;;
-    red)           hex="6e1f2d" ;;
+    amber|claude)  hex="d97706" ;;
+    orange)        hex="ea580c" ;;
+    blue)          hex="2563eb" ;;
+    teal)          hex="0d9488" ;;
+    indigo|agy)    hex="4f46e5" ;;
+    green)         hex="16a34a" ;;
+    purple)        hex="7c3aed" ;;
+    red)           hex="dc2626" ;;
     \#[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F])
       hex="${1#\#}"
       ;;
     *)
-      echo "Usage: tabcolor <project|amber|indigo|green|purple|red|reset|#RRGGBB>" >&2
+      echo "Usage: tabcolor <project|amber|blue|teal|indigo|green|purple|red|orange|reset|#RRGGBB>" >&2
       return 1
       ;;
   esac
@@ -80,7 +83,7 @@ _tab_project_group() {
   echo "${key:l}"
 }
 
-# Deterministic 13-color dark palette by project (optional overrides via TAB_PROJECT_COLORS[proj]="#RRGGBB")
+# Deterministic 13-color vibrant palette by project (optional overrides via TAB_PROJECT_COLORS[proj]="#RRGGBB")
 typeset -gA TAB_PROJECT_COLORS
 _tab_project_color() {
   local key
@@ -90,11 +93,11 @@ _tab_project_color() {
     return 0
   fi
 
-  # Ocean Blue, Forest Green, Burnt Amber, Deep Violet, Deep Teal, Burgundy,
-  # Royal Indigo, Olive Moss, Plum Rose, Emerald Pine, Warm Bronze, Steel Slate, Crimson Brick
+  # Cobalt Blue, Emerald Green, Bright Orange, Vivid Violet, Bright Teal, Ruby Rose,
+  # Indigo, Lime Moss, Magenta, Sky Blue, Amber Gold, Slate, Crimson Red
   local -a palette=(
-    1f4e79 1e5631 6b3a19 4a2561 16535c 6e1f2d 2c3e75
-    4e591c 6b2b4e 1d594b 634818 3b4b5c 732626
+    2563eb 16a34a ea580c 7c3aed 0d9488 be123c 4f46e5
+    65a30d db2777 0284c7 d97706 475569 dc2626
   )
   local h=47 i ch
   for (( i = 1; i <= ${#key}; i++ )); do

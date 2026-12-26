@@ -116,6 +116,27 @@ check_file_contains() {
   fi
 }
 
+ensure_defaults_int() {
+  local domain="$1"
+  local key="$2"
+  local expected="$3"
+  local label="$4"
+
+  local current
+  current="$(defaults read "$domain" "$key" 2>/dev/null || echo "__unset__")"
+  if [[ "$current" == "$expected" ]]; then
+    log_ok "$label ($key=$expected)"
+  elif [[ "$DRY_RUN" == true ]]; then
+    log_plan "Would set $label: defaults write $domain $key -int $expected (currently $current)"
+    if [[ "$CHECK_ONLY" == true ]]; then
+      ISSUES=$((ISSUES + 1))
+    fi
+  else
+    defaults write "$domain" "$key" -int "$expected"
+    log_done "Set $label ($key=$expected)"
+  fi
+}
+
 echo "Dotfiles repo: $REPO_DIR"
 if [[ "$CHECK_ONLY" == true ]]; then
   echo "Mode: check"
@@ -194,6 +215,12 @@ if command -v python3 >/dev/null 2>&1; then
       log_warn "Zed settings JSON invalid: $REPO_DIR/zed/settings.json"
     fi
   fi
+fi
+
+# 5. Persist iTerm2 global appearance preferences (left vertical tabs + Dark High Contrast)
+if [[ -d "/Applications/iTerm.app" ]]; then
+  ensure_defaults_int "com.googlecode.iterm2" "TabViewType" "2" "iTerm2 left vertical tab bar"
+  ensure_defaults_int "com.googlecode.iterm2" "TabStyleWithAutomaticOption" "3" "iTerm2 Dark High Contrast theme"
 fi
 
 echo

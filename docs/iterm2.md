@@ -23,7 +23,8 @@ Open `iTerm2 → Settings → Profiles`, select **`CLI Agents`**, and click **Ot
 When running inside iTerm2 (`$TERM_PROGRAM == "iTerm.app"`), `zsh/.myzshrc` automatically loads the bundled `iterm2_shell_integration.zsh` (unlocking `Cmd + Shift + ↑/↓` prompt jumps).
 
 - **Clean tab titles**: `cl` and `ag` set the tab title to `<PROJECT>-<MODEL>` (e.g. `NOTAIRO-OPUS`, `NOTAIRO-NEON`, `NOTAIRO-FLASH`, detected from `--model` or `settings.json`), while iTerm2 appends `(claude)` / `(agy)` automatically. `cl` also sets `CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1` so Claude Code never overwrites your project title.
-- **Per-project tab colors**: `cl` and `ag` assign a deterministic dark color per project (13-color palette), so `NOTAIRO (claude)` and `NOTAIRO (agy)` — or monorepo subfolders under `krow/` — share the exact same color. Override any project color in `~/.myzshrc.local` with `TAB_PROJECT_COLORS[notairo]="#1f4e79"`, or tint manually with `tabcolor <project|amber|indigo|green|purple|red|reset|#RRGGBB>`.
+- **Per-project tab colors**: `cl` and `ag` assign a deterministic full-color tint per project (13 vibrant colors), so `NOTAIRO-OPUS (claude)` and `NOTAIRO-NEON (agy)` — or monorepo subfolders under `krow/` — share the exact same color. Override any project color in `~/.myzshrc.local` with `TAB_PROJECT_COLORS[notairo]="#2563eb"`, or tint manually with `tabcolor <project|amber|blue|teal|indigo|green|purple|red|orange|reset|#RRGGBB>`.
+- **Window appearance**: `./scripts/sync.sh` persists the left vertical tab bar (`TabViewType=2`) and `Dark (High Contrast)` theme (`TabStyleWithAutomaticOption=3`) for vivid full-color tabs.
 
 ## Split & Diff Review Workflow
 
