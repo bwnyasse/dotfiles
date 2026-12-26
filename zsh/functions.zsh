@@ -48,27 +48,34 @@ gcp-use() {
   echo "Switched tab CLOUDSDK_CONFIG -> $CLOUDSDK_CONFIG"
 }
 
-# Pretty Git diff review for AI changes (powered by git-delta)
+# Smart Git diff review for AI changes (powered by git-delta, side-by-side by default)
 # Usage:
-#   review           # Working tree diff vs HEAD + untracked files
-#   review -s        # Same in side-by-side mode (great after Cmd+Shift+Enter zoom)
-#   review main      # Review all commits since `main`
-#   review -s HEAD~3 # Side-by-side review of last 3 commits
+#   rv              # Working tree changes + untracked files, OR last commit if tree is clean
+#   rv 3            # Last 3 commits (HEAD~3..HEAD)
+#   rv main         # Branch diff vs main (main...HEAD)
+#   rv -u [...]     # Unified view instead of side-by-side
 review() {
-  local side_by_side=false
-  local ref=""
+  local side_by_side=true
+  local target=""
   while [[ $# -gt 0 ]]; do
     case "$1" in
       -s|--side|--side-by-side)
         side_by_side=true
         shift
         ;;
+      -u|--unified)
+        side_by_side=false
+        shift
+        ;;
       -h|--help)
-        echo "Usage: review [-s|--side-by-side] [git-ref]"
+        echo "Usage: rv [-u|--unified] [N | git-ref]"
+        echo "  rv        Show uncommitted changes (or last commit if working tree is clean)"
+        echo "  rv 3      Show last 3 commits"
+        echo "  rv main   Show branch diff against main"
         return 0
         ;;
       *)
-        ref="$1"
+        target="$1"
         shift
         ;;
     esac
@@ -84,29 +91,67 @@ review() {
     delta_env=(DELTA_FEATURES="+side-by-side")
   fi
 
-  if [[ -n "$ref" ]]; then
+  _rv_page() {
+    if command -v delta >/dev/null 2>&1; then
+      env "${delta_env[@]}" delta --paging=always
+    else
+      less -R --mouse --wheel-lines=3
+    fi
+  }
+
+  # Explicit numeric count: rv 3 -> HEAD~3..HEAD
+  if [[ "$target" =~ ^[0-9]+$ ]]; then
     {
-      echo "=== Diff vs ${ref} ==="
-      git --no-pager diff --stat "${ref}...HEAD"
+      echo "=== Last ${target} commit(s) (HEAD~${target}..HEAD) ==="
+      git --no-pager log -n "$target" --oneline
       echo
-      git --no-pager diff --color=always "${ref}...HEAD"
-    } | if command -v delta >/dev/null 2>&1; then
-          env "${delta_env[@]}" delta --paging=always
-        else
-          less -R --mouse --wheel-lines=3
-        fi
+      git --no-pager diff --stat "HEAD~${target}..HEAD"
+      echo
+      git --no-pager diff --color=always "HEAD~${target}..HEAD"
+    } | _rv_page
     return $?
   fi
 
+  # Explicit git ref: rv main -> main...HEAD
+  if [[ -n "$target" ]]; then
+    {
+      echo "=== Diff vs ${target} ==="
+      git --no-pager log --oneline "${target}..HEAD"
+      echo
+      git --no-pager diff --stat "${target}...HEAD"
+      echo
+      git --no-pager diff --color=always "${target}...HEAD"
+    } | _rv_page
+    return $?
+  fi
+
+  # No argument: inspect working tree; if clean, automatically show last commit
   local untracked
   untracked="$(git ls-files --others --exclude-standard)"
+  local has_tracked_diff=false
+  if ! git diff --quiet HEAD 2>/dev/null; then
+    has_tracked_diff=true
+  fi
+
+  if [[ "$has_tracked_diff" == false && -z "$untracked" ]]; then
+    {
+      echo "=== Working tree clean — Last commit (HEAD) ==="
+      git --no-pager log -1 --stat
+      echo
+      if git rev-parse --verify --quiet HEAD~1 >/dev/null; then
+        git --no-pager diff --color=always HEAD~1..HEAD
+      else
+        git --no-pager show --color=always --format= HEAD
+      fi
+    } | _rv_page
+    return $?
+  fi
 
   {
-    echo "=== Status ==="
+    echo "=== Uncommitted changes ==="
     git status -sb
     echo
-    if ! git diff --quiet HEAD 2>/dev/null; then
-      echo "=== Tracked changes (vs HEAD) ==="
+    if [[ "$has_tracked_diff" == true ]]; then
       git --no-pager diff --stat HEAD
       echo
       git --no-pager diff --color=always HEAD
@@ -119,11 +164,7 @@ review() {
         git --no-pager diff --no-index --color=always /dev/null "$f" || true
       done <<< "$untracked"
     fi
-  } | if command -v delta >/dev/null 2>&1; then
-        env "${delta_env[@]}" delta --paging=always
-      else
-        less -R --mouse --wheel-lines=3
-      fi
+  } | _rv_page
 }
 
 # Create a sibling Git worktree & cd into it (great for parallel claude/agy tabs)

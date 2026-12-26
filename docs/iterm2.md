@@ -28,7 +28,7 @@ When running inside iTerm2 (`$TERM_PROGRAM == "iTerm.app"`), `zsh/.myzshrc` auto
 ## Split & Diff Review Workflow
 
 - **`Cmd + D`** — open a vertical split in the same project directory (thanks to `Custom Directory: "Recycle"`) while `claude` / `agy` keeps running on the left.
-- **`review`** / **`review -s`** — inspect all working-tree changes + untracked files with `git-delta` (use `-s` for side-by-side).
+- **`rv`** — smart side-by-side `git-delta` review (uncommitted changes + untracked files, or automatically the last commit when clean; `rv 3` for last 3 commits, `rv -u` for unified).
 - **`Cmd + Shift + Enter`** — temporarily maximize/restore the active split pane (`Maximize Active Pane`) for full-width side-by-side diffs.
 - **`Cmd + [` / `Cmd + ]`** — switch between split panes; **`Cmd + W`** closes the empty split cleanly.
 
