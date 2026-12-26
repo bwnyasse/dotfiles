@@ -1,8 +1,13 @@
 {
   "theme": "One Dark",
   "buffer_font_family": "Monaco",
-  "buffer_font_size": 15.0,
-  "ui_font_size": 14,
+  "buffer_font_size": 16.0,
+  "buffer_line_height": "comfortable",
+  "ui_font_size": 16.0,
+  "terminal": {
+    "font_family": "Monaco",
+    "font_size": 15.0
+  },
   "theme_overrides": {
     "One Dark": {
       "background": "#000000",
