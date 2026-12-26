@@ -28,4 +28,5 @@ Sourced from `~/.zshrc` via `zsh/.myzshrc` after Oh My Zsh (`garyblessington` th
 | `wtnew <branch> [base]` | Create a sibling Git worktree (`../<repo>-<branch>`) and `cd` into it |
 | `rv [-u] [N\|ref]` | Smart `git-delta` side-by-side review: uncommitted changes + untracked files, or auto-fallback to last commit when clean (`rv 3`, `rv main`, `-u` unified) |
 | `iterm-save` / `iterm-restore` | Snapshot & auto-restore active `claude`/`agy` iTerm2 tabs (`--dry-run`, `--filter`) |
+| `iterm-zed [--dry-run\|-a]` | Open all active iTerm2 session folders in a single Zed multi-project workspace |
 | `zshreload` | Reload `~/.zshrc` in the current tab |

@@ -22,7 +22,8 @@ alias gcleancache='git rm --cached -r . && git reset --hard'
 alias gitcredentialhelper='git config --global credential.helper "cache --timeout=3600"'
 alias rv='review'
 
-# iTerm2 CLI session snapshot & restore
+# iTerm2 CLI session snapshot, restore & Zed sync
 alias iterm-save='$HOME/gr/github/bwnyasse/dotfiles/scripts/iterm2-sessions save'
 alias iterm-list='$HOME/gr/github/bwnyasse/dotfiles/scripts/iterm2-sessions list'
 alias iterm-restore='$HOME/gr/github/bwnyasse/dotfiles/scripts/iterm2-sessions restore'
+alias iterm-zed='$HOME/gr/github/bwnyasse/dotfiles/scripts/iterm2-sessions zed'

@@ -430,6 +430,44 @@ def cmd_restore(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_zed(args: argparse.Namespace) -> int:
+    if args.from_snapshot:
+        sessions = load_snapshot(Path(args.file)).get("sessions", [])
+    else:
+        sessions = discover_sessions()
+        if not sessions and Path(args.file).is_file():
+            sessions = load_snapshot(Path(args.file)).get("sessions", [])
+
+    sessions = filter_sessions(sessions, args.filter)
+    dirs: list[str] = []
+    seen: set[str] = set()
+    for s in sessions:
+        cwd = s.get("cwd", "")
+        if cwd and cwd not in seen and os.path.isdir(cwd):
+            seen.add(cwd)
+            dirs.append(cwd)
+
+    if not dirs:
+        print("No matching project directories found.")
+        return 1
+
+    zed_cmd = ["zed"]
+    if args.add:
+        zed_cmd.append("--add")
+    zed_cmd.extend(dirs)
+
+    if args.dry_run:
+        mode = "existing Zed workspace (--add)" if args.add else "Zed workspace"
+        print(f"[DRY-RUN] Would open {len(dirs)} project folder(s) in {mode}:\n")
+        for i, d in enumerate(dirs, 1):
+            print(f"  {i:2d}. {shorten_home(d)}")
+        return 0
+
+    subprocess.run(zed_cmd, check=True)
+    print(f"Opened {len(dirs)} project folder(s) in Zed.")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="iterm2-sessions",
@@ -472,6 +510,25 @@ def main() -> int:
         "--filter", help="Restore only sessions matching project, tool, title, or ID"
     )
     p_restore.set_defaults(func=cmd_restore)
+
+    p_zed = sub.add_parser(
+        "zed", help="Open active iTerm2 session project folders in a Zed workspace"
+    )
+    p_zed.add_argument(
+        "--dry-run", "-n", action="store_true", help="Preview folders without launching Zed"
+    )
+    p_zed.add_argument(
+        "--add", "-a", action="store_true", help="Add folders to the currently open Zed workspace"
+    )
+    p_zed.add_argument(
+        "--from-snapshot",
+        action="store_true",
+        help="Read folders from saved snapshot instead of live TTY processes",
+    )
+    p_zed.add_argument(
+        "--filter", help="Open only folders matching project, tool, title, or ID"
+    )
+    p_zed.set_defaults(func=cmd_zed)
 
     args = parser.parse_args()
     return args.func(args)

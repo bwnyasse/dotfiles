@@ -42,4 +42,5 @@ iterm-list                         # Show saved sessions
 iterm-restore --dry-run            # Preview tabs & resume commands
 iterm-restore                      # Open all saved sessions in a new iTerm2 window ('CLI Agents' profile)
 iterm-restore --filter notairo     # Restore only matching project(s)
+iterm-zed                          # Open all active iTerm2 project folders in one Zed workspace
 ```
