@@ -3,10 +3,19 @@
   "buffer_font_family": "Monaco",
   "buffer_font_size": 16.0,
   "buffer_line_height": "comfortable",
-  "ui_font_size": 18.0,
+  "ui_font_size": 19.0,
   "project_panel": {
+    "dock": "left",
+    "default_width": 320,
     "entry_spacing": "comfortable",
-    "default_width": 280
+    "indent_size": 22,
+    "indent_guides": {
+      "show": "always"
+    },
+    "sticky_scroll": true,
+    "git_status": true,
+    "folder_icons": true,
+    "file_icons": true
   },
   "terminal": {
     "font_family": "Monaco",
@@ -15,22 +24,29 @@
   "theme_overrides": {
     "One Dark": {
       "background": "#000000",
-      "surface.background": "#0a0a0a",
-      "elevated_surface.background": "#111111",
+      "surface.background": "#121212",
+      "elevated_surface.background": "#181818",
       "editor.background": "#000000",
       "editor.gutter.background": "#000000",
       "editor.active_line.background": "#121212",
-      "editor.subheader.background": "#0a0a0a",
-      "panel.background": "#0a0a0a",
-      "tab_bar.background": "#0a0a0a",
-      "tab.inactive_background": "#0a0a0a",
+      "editor.subheader.background": "#121212",
+      "panel.background": "#121212",
+      "panel.focused_border": "#3b82f6",
+      "panel.indent_guide": "#2e2e2e",
+      "panel.indent_guide_active": "#60a5fa",
+      "element.hover": "#1f1f1f",
+      "element.selected": "#2a2a2a",
+      "ghost_element.hover": "#1f1f1f",
+      "ghost_element.selected": "#2a2a2a",
+      "tab_bar.background": "#0d0d0d",
+      "tab.inactive_background": "#0d0d0d",
       "tab.active_background": "#000000",
-      "title_bar.background": "#0a0a0a",
-      "status_bar.background": "#0a0a0a",
+      "title_bar.background": "#0d0d0d",
+      "status_bar.background": "#0d0d0d",
       "toolbar.background": "#000000",
       "terminal.background": "#000000",
-      "border": "#1f1f1f",
-      "border.variant": "#1a1a1a"
+      "border": "#2e2e2e",
+      "border.variant": "#242424"
     }
   }
 }
