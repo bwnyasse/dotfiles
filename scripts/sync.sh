@@ -131,6 +131,7 @@ ensure_symlink "$REPO_DIR/ghostty/config" "$HOME/.config/ghostty/config"
 ensure_symlink "$REPO_DIR/gitconfig/ignore" "$HOME/.config/git/ignore"
 ensure_symlink "$REPO_DIR/ssh/config" "$HOME/.ssh/config"
 ensure_symlink "$REPO_DIR/iterm2/profiles.json" "$HOME/Library/Application Support/iTerm2/DynamicProfiles/dotfiles.json"
+ensure_symlink "$REPO_DIR/zed/settings.json" "$HOME/.config/zed/settings.json"
 
 # Ensure SSH config permissions are strict (600) so OpenSSH never complains
 if [[ -f "$REPO_DIR/ssh/config" ]]; then
@@ -177,12 +178,21 @@ if [[ -n "$GHOSTTY_BIN" ]]; then
   fi
 fi
 
-# 4. Validate iTerm2 Dynamic Profile JSON
-if [[ -f "$REPO_DIR/iterm2/profiles.json" ]] && command -v python3 >/dev/null 2>&1; then
-  if python3 -m json.tool "$REPO_DIR/iterm2/profiles.json" >/dev/null 2>&1; then
-    log_ok "iTerm2 Dynamic Profile JSON valid"
-  else
-    log_warn "iTerm2 Dynamic Profile JSON invalid: $REPO_DIR/iterm2/profiles.json"
+# 4. Validate JSON configs (iTerm2 & Zed)
+if command -v python3 >/dev/null 2>&1; then
+  if [[ -f "$REPO_DIR/iterm2/profiles.json" ]]; then
+    if python3 -m json.tool "$REPO_DIR/iterm2/profiles.json" >/dev/null 2>&1; then
+      log_ok "iTerm2 Dynamic Profile JSON valid"
+    else
+      log_warn "iTerm2 Dynamic Profile JSON invalid: $REPO_DIR/iterm2/profiles.json"
+    fi
+  fi
+  if [[ -f "$REPO_DIR/zed/settings.json" ]]; then
+    if python3 -m json.tool "$REPO_DIR/zed/settings.json" >/dev/null 2>&1; then
+      log_ok "Zed settings JSON valid"
+    else
+      log_warn "Zed settings JSON invalid: $REPO_DIR/zed/settings.json"
+    fi
   fi
 fi
 

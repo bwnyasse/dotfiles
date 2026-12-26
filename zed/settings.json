@@ -1,0 +1,27 @@
+{
+  "theme": "One Dark",
+  "buffer_font_family": "Monaco",
+  "buffer_font_size": 15,
+  "ui_font_size": 14,
+  "theme_overrides": {
+    "One Dark": {
+      "background": "#000000",
+      "surface.background": "#0a0a0a",
+      "elevated_surface.background": "#111111",
+      "editor.background": "#000000",
+      "editor.gutter.background": "#000000",
+      "editor.active_line.background": "#121212",
+      "editor.subheader.background": "#0a0a0a",
+      "panel.background": "#0a0a0a",
+      "tab_bar.background": "#0a0a0a",
+      "tab.inactive_background": "#0a0a0a",
+      "tab.active_background": "#000000",
+      "title_bar.background": "#0a0a0a",
+      "status_bar.background": "#0a0a0a",
+      "toolbar.background": "#000000",
+      "terminal.background": "#000000",
+      "border": "#1f1f1f",
+      "border.variant": "#1a1a1a"
+    }
+  }
+}
