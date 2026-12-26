@@ -23,3 +23,4 @@ brew bundle check --no-upgrade
 | Zed (true black theme) | `zed/settings.json` | symlinked to `~/.config/zed/settings.json` |
 | Git profiles & SSH | `gitconfig/`, `ssh/config` | [docs/git-and-ssh.md](docs/git-and-ssh.md) |
 | Homebrew packages | `Brewfile` | [docs/brew.md](docs/brew.md) |
+| Disk & repo maintenance | `scripts/` | [docs/maintenance.md](docs/maintenance.md) |

@@ -27,3 +27,8 @@ alias iterm-save='$HOME/gr/github/bwnyasse/dotfiles/scripts/iterm2-sessions save
 alias iterm-list='$HOME/gr/github/bwnyasse/dotfiles/scripts/iterm2-sessions list'
 alias iterm-restore='$HOME/gr/github/bwnyasse/dotfiles/scripts/iterm2-sessions restore'
 alias iterm-zed='$HOME/gr/github/bwnyasse/dotfiles/scripts/iterm2-sessions zed'
+
+# Disk & repository maintenance
+alias dev-clean='$HOME/gr/github/bwnyasse/dotfiles/scripts/cleanup-dev.sh'
+alias dev-audit='$HOME/gr/github/bwnyasse/dotfiles/scripts/audit-storage.sh'
+alias dev-projects='$HOME/gr/github/bwnyasse/dotfiles/scripts/analyze-projects.sh'
