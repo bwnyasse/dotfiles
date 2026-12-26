@@ -27,7 +27,7 @@ Sourced from `~/.zshrc` via `zsh/.myzshrc` after Oh My Zsh (`garyblessington` th
 | `gcp-use [profile\|default]` | Switch `CLOUDSDK_CONFIG` per tab (`~/.config/gcloud-*`) |
 | `wtnew <branch> [base]` | Create a sibling Git worktree (`../<repo>-<branch>`) and `cd` into it |
 | `rv [-u] [N\|ref]` | Smart `git-delta` side-by-side review: uncommitted changes + untracked files, or auto-fallback to last commit when clean (`rv 3`, `rv main`, `-u` unified) |
-| `iterm-save` / `iterm-restore` | Snapshot & auto-restore active `claude`/`agy` iTerm2 tabs (`--dry-run`, `--filter`) |
+| `iterm-save` / `iterm-restore` | Snapshot & auto-restore active `claude`/`agy` iTerm2 tabs (`--dry-run`, `--in-place`, `--filter`) |
 | `iterm-zed [--dry-run\|-a]` | Open all active iTerm2 session folders in a single Zed multi-project workspace |
 | `dev-clean` / `dev-audit` / `dev-projects` | Disk & repo maintenance scripts (`docs/maintenance.md`) |
 | `zshreload` | Reload `~/.zshrc` in the current tab |

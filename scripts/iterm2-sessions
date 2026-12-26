@@ -357,12 +357,173 @@ def escape_applescript(text: str) -> str:
     return text.replace("\\", "\\\\").replace('"', '\\"')
 
 
+def get_open_iterm_tabs() -> list[dict]:
+    """Return list of open tabs in the frontmost iTerm2 window with index, tty, and name."""
+    script = '''
+tell application "iTerm"
+  if (count of windows) = 0 then return ""
+  set out to ""
+  tell current window
+    set idx to 1
+    repeat with t in tabs
+      tell current session of t
+        set out to out & idx & "|||" & (tty) & "|||" & (name) & linefeed
+      end tell
+      set idx to idx + 1
+    end repeat
+  end tell
+  return out
+end tell
+'''
+    out = subprocess.check_output(["osascript", "-e", script], text=True)
+    tabs: list[dict] = []
+    for line in out.splitlines():
+        if "|||" not in line:
+            continue
+        idx_s, tty_path, name = line.split("|||", 2)
+        tty_short = tty_path.removeprefix("/dev/").strip()
+        tabs.append({"index": int(idx_s), "tty": tty_short, "name": name.strip()})
+    return tabs
+
+
+def inspect_tty_state(tty_short: str) -> tuple[bool, str]:
+    """Return (is_idle_shell, cwd) for a given short tty (e.g. 'ttys001')."""
+    if not tty_short:
+        return False, ""
+    try:
+        out = subprocess.check_output(
+            ["ps", "-t", tty_short, "-o", "pid=,comm="],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+    except subprocess.SubprocessError:
+        return False, ""
+
+    shell_names = {"zsh", "-zsh", "bash", "-bash", "sh", "-sh", "login"}
+    shell_pid: int | None = None
+    for line in out.splitlines():
+        parts = line.strip().split(None, 1)
+        if len(parts) < 2:
+            continue
+        pid = int(parts[0])
+        comm = os.path.basename(parts[1].strip())
+        if comm not in shell_names:
+            return False, ""
+        if comm in ("zsh", "-zsh", "bash", "-bash", "sh", "-sh"):
+            shell_pid = pid
+
+    if shell_pid is None:
+        return False, ""
+    return True, get_pid_cwd(shell_pid)
+
+
+def infer_preferred_tool(tab_name: str) -> str | None:
+    low = tab_name.lower()
+    if any(k in low for k in ("claude", "opus", "sonnet", "haiku", "fable")):
+        return "claude"
+    if any(k in low for k in ("agy", "neon", "carbon", "helium", "hydrogen", "flash")):
+        return "agy"
+    return None
+
+
+def restore_in_place(sessions: list[dict], dry_run: bool) -> int:
+    tabs = get_open_iterm_tabs()
+    if not tabs:
+        print("No open iTerm2 tabs found in current window.")
+        return 1
+
+    own_tty = ""
+    try:
+        if sys.stdin.isatty():
+            own_tty = os.ttyname(sys.stdin.fileno()).removeprefix("/dev/")
+    except OSError:
+        pass
+
+    # Group remaining saved sessions by normalized directory path
+    by_cwd: dict[str, list[dict]] = {}
+    for s in sessions:
+        cwd = os.path.realpath(s["cwd"]) if os.path.isdir(s["cwd"]) else s["cwd"]
+        by_cwd.setdefault(cwd, []).append(s)
+
+    plan: list[tuple[dict, dict, str]] = []
+    skipped_busy = 0
+    matched_ids: set[int] = set()
+
+    for tab in tabs:
+        if own_tty and tab["tty"] == own_tty:
+            continue
+        is_idle, cwd = inspect_tty_state(tab["tty"])
+        if not is_idle:
+            skipped_busy += 1
+            continue
+        norm_cwd = os.path.realpath(cwd) if cwd and os.path.isdir(cwd) else cwd
+        candidates = by_cwd.get(norm_cwd, [])
+        if not candidates:
+            continue
+
+        pref = infer_preferred_tool(tab["name"])
+        chosen_idx = 0
+        if pref:
+            for i, cand in enumerate(candidates):
+                if cand["tool"] == pref:
+                    chosen_idx = i
+                    break
+
+        chosen = candidates.pop(chosen_idx)
+        matched_ids.add(id(chosen))
+        full_cmd = f"cd {shlex.quote(chosen['cwd'])} && {chosen['command']}"
+        plan.append((tab, chosen, full_cmd))
+
+    unmatched = [s for s in sessions if id(s) not in matched_ids]
+
+    if dry_run:
+        print(
+            f"[DRY-RUN] In-place restore: {len(plan)} idle tab(s) matched, "
+            f"{skipped_busy} busy tab(s) skipped, {len(unmatched)} snapshot session(s) unmatched.\n"
+        )
+        for tab, s, full_cmd in plan:
+            print(f"  Tab #{tab['index']:2d} ({tab['name']}) -> [{s['tool']:6s}] {s['project']}")
+            print(f"      {full_cmd}")
+        if unmatched:
+            print("\nUnmatched snapshot sessions (already running or no idle tab in that folder):")
+            for s in unmatched:
+                print(f"  - [{s['tool']:6s}] {s['project']}")
+        return 0
+
+    if not plan:
+        print(
+            f"No idle tabs matched ({skipped_busy} busy tab(s) skipped). "
+            "Run with --dry-run to inspect."
+        )
+        return 0
+
+    as_lines = ['tell application "iTerm"', "  tell current window"]
+    for tab, _, full_cmd in plan:
+        cmd_esc = escape_applescript(full_cmd)
+        as_lines.append(f"    tell current session of tab {tab['index']}")
+        as_lines.append(f'      write text "{cmd_esc}"')
+        as_lines.append("    end tell")
+        as_lines.append("    delay 0.1")
+    as_lines.append("  end tell")
+    as_lines.append("end tell")
+
+    subprocess.run(["osascript", "-e", "\n".join(as_lines)], check=True)
+    print(
+        f"Resumed {len(plan)} session(s) in-place inside existing iTerm2 tabs "
+        f"({skipped_busy} busy tab(s) untouched, {len(unmatched)} unmatched)."
+    )
+    return 0
+
+
 def cmd_restore(args: argparse.Namespace) -> int:
     data = load_snapshot(Path(args.file))
     sessions = filter_sessions(data.get("sessions", []), args.filter)
     if not sessions:
         print("No matching sessions to restore.")
         return 1
+
+    if args.in_place:
+        return restore_in_place(sessions, args.dry_run)
 
     profile = args.profile
     commands: list[tuple[dict, str]] = []
@@ -500,6 +661,11 @@ def main() -> int:
         "--current-window",
         action="store_true",
         help="Add tabs to the frontmost iTerm2 window instead of creating a new window",
+    )
+    p_restore.add_argument(
+        "--in-place",
+        action="store_true",
+        help="Resume sessions inside existing idle tabs (e.g. restored from a Window Arrangement with Tab Groups)",
     )
     p_restore.add_argument(
         "--profile",
