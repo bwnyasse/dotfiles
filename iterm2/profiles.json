@@ -20,6 +20,10 @@
         "builtin.directory": {
           "text": "\\(user.short_path)"
         }
+      },
+      "Semantic History": {
+        "action": "command",
+        "text": "/bin/sh -c 'if [ -n \"$2\" ]; then /opt/homebrew/bin/zed -e \"$1:$2\"; else /opt/homebrew/bin/zed -e \"$1\"; fi' _ \"\\1\" \"\\2\""
       }
     }
   ]

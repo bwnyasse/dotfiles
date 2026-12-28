@@ -13,6 +13,7 @@ Inherits from your `Default` profile (preserving `Monaco 15`, `#000000` backgrou
 - **Option keys**: Left Option = `Esc+` (for shortcuts like `Option+P` in Claude Code), Right Option = `Normal` (preserves macOS special characters).
 - **Line spacing**: `Vertical Spacing: 1.06` for easier reading.
 - **Rich Tabs with short path**: keeps iTerm2 Rich Tabs enabled (showing Claude Code working/waiting status) while replacing the verbose `/Users/...` directory line with `\(user.short_path)` (e.g. `Oloodi/notairo`, published automatically by `zsh/.myzshrc` on `cd`).
+- **Cmd+Click files in Zed**: Semantic History opens clicked paths (with optional `:line`) directly in your existing Zed window (`/opt/homebrew/bin/zed -e`).
 
 ## First-Time Activation
 
